@@ -1,6 +1,8 @@
 """Các bảng SQLAlchemy."""
+import uuid
 from datetime import date, datetime
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
@@ -16,10 +18,11 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    Uuid,
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -154,3 +157,54 @@ class Booking(Base):
             postgresql_where=text("status = 'booked'"),
         ),
     )
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+
+    # UUID khó đoán, dùng luôn làm thread_id của LangGraph.
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    guest_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (CheckConstraint("user_id is not null or guest_id is not null", name="ck_conversations_owner"),)
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = _pk()
+    conversation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conversations.id"), index=True)
+    role: Mapped[str] = mapped_column(_enum("user", "assistant", name="chat_role"))
+    text: Mapped[str] = mapped_column(Text)  # đã che PII
+    blocks: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
+    page_context: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Alert(Base):
+    __tablename__ = "alerts"
+
+    id: Mapped[int] = _pk()
+    conversation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conversations.id"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    rule_id: Mapped[str] = mapped_column(String)
+    severity: Mapped[str] = mapped_column(_enum("emergency", "see_doctor", name="alert_severity"))
+    matched_text: Mapped[str] = mapped_column(Text)  # đã che PII
+    status: Mapped[str] = mapped_column(_enum("open", "resolved", name="alert_status"), default="open",
+                                        server_default="open")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    user: Mapped[User | None] = relationship()
+
+
+class PrepChunk(Base):
+    __tablename__ = "prep_chunks"
+
+    id: Mapped[int] = _pk()
+    source: Mapped[str] = mapped_column(String)
+    title: Mapped[str] = mapped_column(String)
+    content: Mapped[str] = mapped_column(Text)
+    # Đổi EMBEDDING_DIM thì phải tạo migration mới cho cột này (và seed lại RAG).
+    embedding: Mapped[list[float]] = mapped_column(Vector(768))
