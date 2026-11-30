@@ -3,7 +3,8 @@ from datetime import date
 import pytest
 from sqlalchemy import func, select
 
-from app.models import Hospital, Package, TimeSlot
+from app.config import get_settings
+from app.models import Hospital, Package, PrepChunk, TimeSlot
 from app.textnorm import VN_TZ, slug_vi
 from scripts.seed import DATA_DIR, seed_catalog, seed_slots
 
@@ -41,3 +42,20 @@ def test_seed_slots_local_time_and_weekdays(db):
     local = [s.start_at.astimezone(VN_TZ) for s in slots]
     assert {t.hour for t in local} == {7, 8, 9, 10}
     assert all(t.weekday() < 6 for t in local)
+
+
+def test_seed_rag_skipped_without_key(db):
+    from scripts.seed import seed_rag
+
+    s = get_settings().model_copy(update={"google_api_key": None})
+    assert seed_rag(db, s) == "Bỏ qua RAG: chưa có GOOGLE_API_KEY"
+
+
+def test_seed_rag_with_key(db):
+    from langchain_core.embeddings import DeterministicFakeEmbedding
+
+    from scripts.seed import seed_rag
+
+    s = get_settings().model_copy(update={"google_api_key": "k", "embedding_model": "m"})
+    msg = seed_rag(db, s, embeddings=DeterministicFakeEmbedding(size=768))
+    assert msg.startswith("Đã seed RAG:") and db.scalar(select(func.count(PrepChunk.id))) >= 5

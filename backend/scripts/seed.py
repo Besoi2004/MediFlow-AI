@@ -1,4 +1,4 @@
-"""Nạp dữ liệu mô phỏng vào DB: bệnh viện, gói, khung giờ, tài khoản mẫu.
+"""Nạp dữ liệu mô phỏng vào DB: bệnh viện, gói, khung giờ, tài khoản mẫu, RAG tài liệu chuẩn bị.
 
 Chạy: uv run python -m scripts.seed  (chạy lại nhiều lần được)
 """
@@ -7,6 +7,7 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 import yaml
+from langchain_core.embeddings import Embeddings
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -103,6 +104,17 @@ def seed_users(db: Session, settings: Settings) -> None:
     db.commit()
 
 
+def seed_rag(db: Session, settings: Settings, embeddings: Embeddings | None = None) -> str:
+    """Nạp tài liệu chuẩn bị vào prep_chunks. Gọi API embedding thật nên cần GOOGLE_API_KEY."""
+    if not (settings.google_api_key and settings.embedding_model):
+        return "Bỏ qua RAG: chưa có GOOGLE_API_KEY"
+    from app.agent.llm import get_embeddings
+    from app.agent.rag import seed_prep_docs
+
+    n = seed_prep_docs(db, embeddings or get_embeddings())
+    return f"Đã seed RAG: {n} đoạn tài liệu chuẩn bị."
+
+
 def main() -> None:
     from app.config import get_settings
     from app.db import SessionLocal
@@ -113,6 +125,7 @@ def main() -> None:
         seed_slots(db, today_vn())
         seed_users(db, get_settings())
         print("Đã seed danh mục, khung giờ 14 ngày tới và tài khoản mẫu (nếu có mật khẩu trong .env).")
+        print(seed_rag(db, get_settings()))
 
 
 if __name__ == "__main__":
