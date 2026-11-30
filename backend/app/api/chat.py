@@ -32,6 +32,12 @@ _ERRORS = {
 }
 
 
+def _guest(request: Request, user: User | None):
+    """Đã đăng nhập thì chỉ dùng hội thoại của tài khoản: nếu vẫn ghi được vào hội thoại khách chưa gắn tài khoản,
+    tin nhắn sẽ không bị tính vào lượt của người dùng (lách quota)."""
+    return None if user else read_guest(request)
+
+
 def _raise(e: ChatError) -> NoReturn:
     status, message = _ERRORS[e.code]
     raise HTTPException(status, message) from e
@@ -46,7 +52,7 @@ def create(request: Request, response: Response, db: DbSession, agent: Agent, us
 
 @router.get("/{conv_id}", response_model=ConversationOut)
 def get(conv_id: uuid.UUID, request: Request, db: DbSession, agent: Agent, user: MaybeUser):
-    guest_id = read_guest(request)
+    guest_id = _guest(request, user)
     try:
         conv = chat.get_conversation(db, conv_id, user=user, guest_id=guest_id)
     except ChatError as e:
@@ -57,9 +63,9 @@ def get(conv_id: uuid.UUID, request: Request, db: DbSession, agent: Agent, user:
 @router.post("/{conv_id}/messages", response_model=TurnOut)
 def send(conv_id: uuid.UUID, body: MessageIn, request: Request, db: DbSession, agent: Agent, embeddings: Emb,
          user: MaybeUser):
-    guest_id = None if user else read_guest(request)
+    guest_id = _guest(request, user)
     try:
-        conv = chat.get_conversation(db, conv_id, user=user, guest_id=read_guest(request))
+        conv = chat.get_conversation(db, conv_id, user=user, guest_id=guest_id)
         page = body.page_context.model_dump(mode="json", exclude_none=True) if body.page_context else None
         return chat.send_message(db, agent, conv, text=body.text, page_context=page, user=user, guest_id=guest_id,
                                  embeddings=embeddings)
@@ -68,10 +74,10 @@ def send(conv_id: uuid.UUID, body: MessageIn, request: Request, db: DbSession, a
 
 
 @router.post("/{conv_id}/confirm", response_model=TurnOut)
-def confirm(conv_id: uuid.UUID, body: ConfirmIn, request: Request, db: DbSession, agent: Agent, embeddings: Emb,
+def confirm(conv_id: uuid.UUID, body: ConfirmIn, db: DbSession, agent: Agent, embeddings: Emb,
             user: Customer):
     try:
-        conv = chat.get_conversation(db, conv_id, user=user, guest_id=read_guest(request))
+        conv = chat.get_conversation(db, conv_id, user=user, guest_id=None)
         return chat.confirm(db, agent, conv, approved=body.approved, user=user, embeddings=embeddings)
     except ChatError as e:
         _raise(e)

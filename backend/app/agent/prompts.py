@@ -2,7 +2,7 @@
 from datetime import date
 
 from app.agent.state import AgentState
-from app.safety.red_flags import SEE_DOCTOR_NOTE
+from app.safety.red_flags import SEE_DOCTOR_NOTE, worst
 
 _WEEKDAYS = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật")
 _GENDERS = {"male": "nam", "female": "nữ"}
@@ -52,10 +52,17 @@ def system_prompt(state: AgentState, today: date) -> str:
         f"Hôm nay là {_WEEKDAYS[today.weekday()]}, {today:%d/%m/%Y} (giờ Việt Nam).",
         _profile(state.get("user_context") or {}),
     ]
+    # Cờ của cả hội thoại, không chỉ lượt này; đặt ngay đầu prompt để model không bỏ qua.
+    flag = worst([state.get("red_flag"), state.get("conversation_flag")])
+    if flag == "see_doctor":
+        lines.append(f"QUAN TRỌNG: {SEE_DOCTOR_NOTE} Hãy khuyên khách đi khám bác sĩ chuyên khoa trước. Nếu khách vẫn "
+                     "muốn khám định kỳ thì tiếp tục tư vấn, kèm nhắc lại lời khuyên này.")
+    elif flag == "emergency":
+        lines.append("QUAN TRỌNG: trước đó trong cuộc trò chuyện này khách đã kể dấu hiệu có thể là cấp cứu. Câu đầu "
+                     "tiên của mọi câu trả lời phải nhắc khách gọi 115 hoặc đến khoa cấp cứu gần nhất nếu dấu hiệu vẫn "
+                     "còn hoặc chưa được bác sĩ khám. Không tư vấn gói khám như bình thường; chỉ giới thiệu gói khi "
+                     "khách nói đã được bác sĩ khám và ổn.")
     if page := _page(state.get("page_context")):
         lines.append(page)
     lines.append(_RULES)
-    if state.get("red_flag") == "see_doctor":
-        lines.append(f"Lưu ý: {SEE_DOCTOR_NOTE} Hãy khuyên khách đi khám bác sĩ chuyên khoa trước. Nếu khách vẫn muốn "
-                     "khám định kỳ thì tiếp tục tư vấn, kèm nhắc lại lời khuyên này.")
     return "\n\n".join(lines)

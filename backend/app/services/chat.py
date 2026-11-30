@@ -13,7 +13,7 @@ from langgraph.types import Command
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.agent.graph import turn_input
+from app.agent.graph import pending_reply, turn_input
 from app.agent.llm import message_text
 from app.agent.state import AgentContext
 from app.config import get_settings
@@ -28,6 +28,7 @@ BUSY = "Xin lỗi, trợ lý đang bận. Bạn thử lại sau ít phút nhé."
 CONFIRM_HINT = "Bạn kiểm tra thông tin bên dưới rồi bấm Xác nhận để đặt lịch nhé."
 _FAILED_TOOL = "Lỗi hệ thống, công cụ không chạy được."
 _LEFT_PENDING = "Khách không bấm xác nhận mà gửi tin nhắn khác, lịch chưa được đặt."
+_NOT_RUN = "Không chạy vì khách đã gửi tin nhắn khác."
 
 
 class ChatError(Exception):
@@ -101,19 +102,22 @@ def _pending(agent: CompiledStateGraph, conv: Conversation) -> dict | None:
     return interrupts[0].value if interrupts else None
 
 
-def _close_turn(agent: CompiledStateGraph, conv: Conversation, *, tool_note: str, reply: AIMessage | None) -> list[dict]:
-    """Đóng lượt đang dở trong checkpoint: mọi tool call chưa có kết quả được trả lời bằng tool_note (Gemini từ chối
-    lịch sử có tool call treo), thêm reply nếu có, rồi kết thúc lượt. Trả về blocks đã có của lượt đó."""
+def _close_turn(agent: CompiledStateGraph, conv: Conversation, *, tool_note: str, booking_note: str | None = None,
+                reply: AIMessage | None) -> tuple[list[dict], list[dict]]:
+    """Đóng lượt đang dở trong checkpoint: mọi tool call chưa có kết quả được trả lời (Gemini từ chối lịch sử có tool
+    call treo), create_booking bằng booking_note nếu có, các tool khác bằng tool_note; thêm reply nếu có, rồi kết thúc
+    lượt. Trả về (blocks, alerts) đã có của lượt đó."""
     cfg = _cfg(conv)
     snap = agent.get_state(cfg)
     messages = snap.values.get("messages", [])
     answered = {m.tool_call_id for m in messages if isinstance(m, ToolMessage)}
     calls = [c for m in messages[-1:] if isinstance(m, AIMessage) for c in m.tool_calls if c["id"] not in answered]
-    patch = [ToolMessage(tool_note, tool_call_id=c["id"], name=c["name"], status="error") for c in calls]
+    patch = [ToolMessage(booking_note if booking_note and c["name"] == "create_booking" else tool_note,
+                         tool_call_id=c["id"], name=c["name"], status="error") for c in calls]
     patch += [reply] if reply else []
     if patch or snap.next:
         agent.update_state(cfg, {"messages": patch}, as_node="output_guard")
-    return list(snap.values.get("blocks", []))
+    return list(snap.values.get("blocks", [])), list(snap.values.get("alerts", []))
 
 
 def _run(agent: CompiledStateGraph, conv: Conversation, db: Session, payload, ctx: AgentContext) -> tuple[str, list, dict, dict | None]:
@@ -123,18 +127,35 @@ def _run(agent: CompiledStateGraph, conv: Conversation, db: Session, payload, ct
     except Exception as e:  # noqa: BLE001
         log.warning("agent failed: %s", type(e).__name__)  # không log nội dung chat
         db.rollback()
-        try:
-            blocks = _close_turn(agent, conv, tool_note=_FAILED_TOOL, reply=AIMessage(BUSY))
+        try:  # giữ khối và cảnh báo đã có (ví dụ thẻ "đã đặt", cờ đỏ của lớp 1) dù LLM lỗi
+            blocks, alerts = _close_turn(agent, conv, tool_note=_FAILED_TOOL, reply=AIMessage(BUSY))
         except Exception as e2:  # noqa: BLE001
             log.warning("agent cleanup failed: %s", type(e2).__name__)
-            blocks = []
-        return BUSY, blocks, [], None
+            blocks, alerts = [], []
+        return BUSY, blocks, alerts, None
     pending = _pending(agent, conv)
-    last = out["messages"][-1]
-    text = message_text(last)
-    if pending is not None:
-        text = text or CONFIRM_HINT
-    return text, out.get("blocks", []), out.get("alerts", []), pending
+    if pending is None:
+        return message_text(out["messages"][-1]), out.get("blocks", []), out.get("alerts", []), None
+    # Lượt dừng ở thẻ xác nhận không đi qua output_guard: kiểm chữ của LLM ở đây, sai thì dùng câu mẫu.
+    text, blocks = pending_reply(db, out)
+    return text or CONFIRM_HINT, blocks, out.get("alerts", []), pending
+
+
+def _save_alerts(db: Session, conv: Conversation, alerts: list[dict], user_id: int | None,
+                 skip: set[str] = frozenset()) -> None:
+    for a in alerts:
+        if a["rule_id"] not in skip:
+            db.add(Alert(conversation_id=conv.id, user_id=user_id, rule_id=a["rule_id"], severity=a["severity"],
+                         matched_text=redact(a["matched"])))
+
+
+def _alerts_this_turn(db: Session, conv: Conversation) -> set[str]:
+    """rule_id đã lưu từ tin nhắn cuối của khách (lượt đang chờ xác nhận)."""
+    asked_at = db.scalar(select(func.max(ChatMessage.created_at))
+                         .where(ChatMessage.conversation_id == conv.id, ChatMessage.role == "user"))
+    if asked_at is None:
+        return set()
+    return set(db.scalars(select(Alert.rule_id).where(Alert.conversation_id == conv.id, Alert.created_at >= asked_at)))
 
 
 def _save(db: Session, conv: Conversation, role: str, text: str, **fields) -> ChatMessage:
@@ -153,14 +174,12 @@ def send_message(db: Session, agent: CompiledStateGraph, conv: Conversation, *, 
     asked = _save(db, conv, "user", clean, page_context=page_context)
 
     if _pending(agent, conv) is not None:  # khách gõ tin khác thay vì bấm xác nhận: hủy lịch đang chờ
-        _close_turn(agent, conv, tool_note=_LEFT_PENDING, reply=None)
+        _close_turn(agent, conv, tool_note=_NOT_RUN, booking_note=_LEFT_PENDING, reply=None)
     ctx = agent_context(db, user, embeddings)
     user_context = {"age": ctx.user_age, "gender": ctx.user_gender}
     answer, blocks, alerts, pending = _run(agent, conv, db, turn_input(clean, user_context, page_context), ctx)
 
-    for a in alerts:
-        db.add(Alert(conversation_id=conv.id, user_id=ctx.user_id, rule_id=a["rule_id"], severity=a["severity"],
-                     matched_text=redact(a["matched"])))
+    _save_alerts(db, conv, alerts, ctx.user_id)
     replied = _save(db, conv, "assistant", answer, blocks=blocks)
     return TurnOut(messages=[MessageOut.model_validate(asked), MessageOut.model_validate(replied)],
                    pending_confirmation=pending, remaining_today=remaining_today(db, user=user, guest_id=guest_id))
@@ -168,11 +187,13 @@ def send_message(db: Session, agent: CompiledStateGraph, conv: Conversation, *, 
 
 def confirm(db: Session, agent: CompiledStateGraph, conv: Conversation, *, approved: bool, user: User,
             embeddings: Embeddings) -> TurnOut:
-    """Tiếp tục đồ thị đang chờ xác nhận đặt lịch. Không trừ lượt, không lưu lại cảnh báo."""
+    """Tiếp tục đồ thị đang chờ xác nhận đặt lịch. Không trừ lượt. Chỉ lưu cảnh báo mới: check_symptoms chạy trong
+    node bị dừng nên kết quả của nó chỉ có sau khi resume; cảnh báo của lớp 1 đã lưu lúc gửi tin."""
     if _pending(agent, conv) is None:
         raise ChatError("no_pending")
     ctx = agent_context(db, user, embeddings)
-    answer, blocks, _, pending = _run(agent, conv, db, Command(resume={"approved": approved}), ctx)
+    answer, blocks, alerts, pending = _run(agent, conv, db, Command(resume={"approved": approved}), ctx)
+    _save_alerts(db, conv, alerts, user.id, skip=_alerts_this_turn(db, conv))
     replied = _save(db, conv, "assistant", answer, blocks=blocks)
     return TurnOut(messages=[MessageOut.model_validate(replied)], pending_confirmation=pending,
                    remaining_today=remaining_today(db, user=user, guest_id=None))

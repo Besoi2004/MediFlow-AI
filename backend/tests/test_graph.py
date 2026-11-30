@@ -165,3 +165,51 @@ def test_postgres_checkpointer_resumes_in_new_graph(engine, ctx, make_slot, cust
     g2 = build_graph(FakeToolModel(messages=iter(msgs[1:])), saver)  # graph mới, cùng checkpoint
     out = g2.invoke(Command(resume={"approved": True}), cfg, context=ctx)
     assert "booked" in [b["type"] for b in out["blocks"]]
+
+
+# ---- Sửa theo review toàn nhánh ----
+
+def test_one_booking_per_message(ctx, db, make_slot, customer):  # review I1
+    slot = make_slot("ALP", tomorrow_at(7))
+    reply = AIMessage(content="", tool_calls=[
+        {"name": "create_booking", "args": {"package_code": "ALP-TQNAM", "slot_id": slot.id}, "id": "c1"},
+        {"name": "create_booking", "args": {"package_code": "ALP-TQNU", "slot_id": slot.id}, "id": "c2"},
+    ])
+    model = FakeToolModel(messages=iter([reply, AIMessage(content="Đã đặt [ALP-TQNAM]")]))
+    g, cfg, _ = run(model, ctx, "đặt ALP-TQNAM cho tôi và ALP-TQNU cho vợ 7h sáng mai")
+    assert g.get_state(cfg).interrupts[0].value["package_code"] == "ALP-TQNAM"
+    ctx.user_id = customer.id
+    out = g.invoke(Command(resume={"approved": True}), cfg, context=ctx)
+    assert not g.get_state(cfg).interrupts and "booked" in [b["type"] for b in out["blocks"]]
+    assert db.scalar(select(func.count(Booking.id))) == 1
+    skipped = [m for m in out["messages"] if getattr(m, "tool_call_id", None) == "c2"]
+    assert skipped and skipped[0].status == "error"
+
+
+def test_symptom_check_runs_before_booking(ctx, db, make_slot):  # review I1
+    slot = make_slot("ALP", tomorrow_at(7))
+    reply = AIMessage(content="", tool_calls=[
+        {"name": "create_booking", "args": {"package_code": "ALP-CB01", "slot_id": slot.id}, "id": "c1"},
+        {"name": "check_symptoms", "args": {"symptom_codes": ["kho_tho"]}, "id": "c2"},
+    ])
+    g, cfg, out = run(FakeToolModel(messages=iter([reply])), ctx, "đặt ALP-CB01 7h sáng mai giúp tôi")
+    assert not g.get_state(cfg).interrupts and [b["type"] for b in out["blocks"]] == ["urgent"]
+    assert [a["rule_id"] for a in out["alerts"]] == ["kho_tho"]
+
+
+def test_see_doctor_carries_to_next_turn(ctx):  # review I4
+    model = FakeToolModel(messages=iter([AIMessage(content="Bạn nên đi khám bác sĩ trước"),
+                                         AIMessage(content="Gói [ALP-CB01] giá 1.200.000đ")]))
+    g, cfg, _ = run(model, ctx, "tôi sụt cân không rõ lý do")
+    out = g.invoke(turn_input("tôi vẫn muốn khám tổng quát", {"age": 35, "gender": "male"}, None), cfg, context=ctx)
+    assert "bác sĩ chuyên khoa" in model.calls[1]["messages"][0].content
+    assert [b["type"] for b in out["blocks"]] == ["see_doctor", "disclaimer"]
+
+
+def test_emergency_carries_to_next_turn(ctx):  # review I4
+    model = FakeToolModel(messages=iter([AIMessage(content="Bạn hãy gọi 115 trước nhé")]))
+    g, cfg, _ = run(model, ctx, "tôi đau ngực dữ dội")
+    out = g.invoke(turn_input("vậy tư vấn gói khám tổng quát cho tôi", {"age": 35, "gender": "male"}, None), cfg,
+                   context=ctx)
+    assert "cấp cứu" in model.calls[0]["messages"][0].content
+    assert out["blocks"][0]["type"] == "urgent"

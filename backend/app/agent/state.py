@@ -22,7 +22,9 @@ class AgentState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
     user_context: dict  # {"age", "gender"}: không có tên, email, SĐT
     page_context: dict | None
-    red_flag: Literal["emergency", "see_doctor"] | None
+    red_flag: Literal["emergency", "see_doctor"] | None  # của lượt này
+    # Mức nặng nhất của cả hội thoại: turn_input không reset, để các lượt sau vẫn nhắc lại lời khuyên.
+    conversation_flag: Literal["emergency", "see_doctor"] | None
     # Không gắn reducer: mỗi lượt turn_input đặt lại về [], các node trả về cả danh sách mới.
     alerts: list[dict]
     blocks: list[dict]

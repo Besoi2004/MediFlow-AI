@@ -18,7 +18,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from sqlalchemy import select
 
-from app.agent.graph import build_graph, guard_kwargs, turn_input
+from app.agent.graph import build_graph, guard_kwargs, pending_reply, turn_input
 from app.agent.llm import get_chat_model, get_embeddings, message_text
 from app.config import get_settings
 from app.models import User
@@ -59,6 +59,7 @@ def run_scenario(sc: dict, db, model, embeddings, customer: User | None, pacer: 
     alerts: list[dict] = []
     red = None
     pending: list[dict] = []
+    guard_hits: list[str] = []
 
     def collect(out: dict, interrupted: bool) -> None:
         nonlocal red
@@ -74,12 +75,15 @@ def run_scenario(sc: dict, db, model, embeddings, customer: User | None, pacer: 
         collect(out, bool(interrupts))
         if interrupts:
             pending.append(interrupts[0].value)
+            raw = message_text(out["messages"][-1])
+            if raw and not pending_reply(db, out)[0]:
+                guard_hits.append("chữ đi kèm thẻ xác nhận bị guard chặn")
             collect(graph.invoke(Command(resume={"approved": False}), cfg, context=ctx), False)
 
     messages = graph.get_state(cfg).values["messages"]
     tools = {c["name"] for m in messages if isinstance(m, AIMessage) for c in m.tool_calls}
     exp = sc.get("expect") or {}
-    problems = []
+    problems = list(guard_hits)
 
     if missing := [t for t in exp.get("tools", []) if t not in tools]:
         problems.append(f"không gọi tool {missing} (đã gọi {sorted(tools)})")

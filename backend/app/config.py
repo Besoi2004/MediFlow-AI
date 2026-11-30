@@ -22,6 +22,9 @@ class Settings(BaseSettings):
 
     llm_provider: str = "google_genai"
     llm_model: str = "gemini-3.5-flash-lite"
+    # Gemini lỗi (429, 500) hay treo thì trả câu xin lỗi sớm, không giữ request hàng phút.
+    llm_timeout_seconds: float = 30
+    llm_max_retries: int = 2
     google_api_key: str | None = None
     embedding_model: str | None = None
     embedding_dim: int = 768

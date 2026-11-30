@@ -200,3 +200,72 @@ def test_emergency_creates_alert(customer_client, catalog, agent_with, db, custo
     assert r.json()["messages"][-1]["blocks"][0]["type"] == "urgent"
     a = db.scalar(select(Alert))
     assert a.user_id == customer.id and a.rule_id == "dot_quy" and "0912345678" not in a.matched_text
+
+
+# ---- Sửa theo review toàn nhánh ----
+
+def _booking_call(slot, content="", code="ALP-CB01", call_id="c1"):
+    return AIMessage(content=content, tool_calls=[
+        {"name": "create_booking", "args": {"package_code": code, "slot_id": slot.id}, "id": call_id}])
+
+
+def test_pending_turn_text_is_guarded(customer_client, catalog, agent_with, make_slot):  # review C1
+    slot = make_slot("ALP", tomorrow_at(7))
+    agent_with(_booking_call(slot, content="Gói [ALP-VIP] giá 999.000đ, bạn bị tiểu đường nên cần gói này"))
+    r = say(customer_client, new_conv(customer_client), "đặt ALP-CB01 7h sáng mai")
+    assert r.json()["pending_confirmation"] is not None
+    assert r.json()["messages"][-1]["text"] == "Bạn kiểm tra thông tin bên dưới rồi bấm Xác nhận để đặt lịch nhé."
+
+
+def test_pending_turn_keeps_valid_text_and_disclaimer(customer_client, catalog, agent_with, make_slot):  # review C1
+    slot = make_slot("ALP", tomorrow_at(7))
+    agent_with(ai_tool("get_available_slots", package_code="ALP-CB01"),
+               _booking_call(slot, content="Mình giữ khung 7h sáng mai cho gói [ALP-CB01] nhé"))
+    r = say(customer_client, new_conv(customer_client), "đặt ALP-CB01 sớm nhất")
+    last = r.json()["messages"][-1]
+    assert last["text"] == "Mình giữ khung 7h sáng mai cho gói [ALP-CB01] nhé"
+    assert [b["type"] for b in last["blocks"]] == ["slots", "disclaimer"]
+
+
+def test_logged_in_user_cannot_post_into_guest_conversation(client, customer, catalog, agent_with,
+                                                            monkeypatch):  # review I2
+    from app.auth import COOKIE_NAME, create_access_token
+
+    limit(monkeypatch, chat_daily_limit_per_user=1)
+    agent_with(*[AIMessage(content=str(i)) for i in range(3)])
+    cid = new_conv(client)  # hội thoại khách chưa gắn tài khoản, trình duyệt giữ cookie guest_id
+    client.cookies.set(COOKIE_NAME, create_access_token(customer.id))  # rồi gửi kèm JWT
+    assert say(client, cid, "tin 1").status_code == 404
+    assert client.get(f"/api/conversations/{cid}").status_code == 404
+
+
+def test_alert_saved_when_llm_fails(customer_client, catalog, agent_with, db):  # review I3
+    agent_with()  # mọi lần gọi LLM đều lỗi
+    r = say(customer_client, new_conv(customer_client), "tôi sụt cân không rõ lý do, muốn khám tổng quát")
+    assert r.status_code == 200 and [a.rule_id for a in db.scalars(select(Alert))] == ["sut_can"]
+
+
+def test_confirm_saves_alert_found_by_tool_once(customer_client, catalog, agent_with, make_slot, db):  # review I1
+    slot = make_slot("ALP", tomorrow_at(7))
+    agent_with(AIMessage(content="", tool_calls=[
+        {"name": "create_booking", "args": {"package_code": "ALP-CB01", "slot_id": slot.id}, "id": "c1"},
+        {"name": "check_symptoms", "args": {"symptom_codes": ["sut_can", "ho_keo_dai"]}, "id": "c2"},
+    ]), AIMessage(content="Đã đặt [ALP-CB01]"))
+    cid = new_conv(customer_client)
+    turn = say(customer_client, cid, "tôi sụt cân không rõ lý do, đặt ALP-CB01 7h sáng mai")
+    assert turn.json()["pending_confirmation"]
+    customer_client.post(f"/api/conversations/{cid}/confirm", json={"approved": True})
+    assert sorted(a.rule_id for a in db.scalars(select(Alert))) == ["ho_keo_dai", "sut_can"]
+
+
+def test_abandoned_booking_note_only_on_booking_call(customer_client, catalog, agent_with, make_slot):  # review I1
+    slot = make_slot("ALP", tomorrow_at(7))
+    model = agent_with(AIMessage(content="", tool_calls=[
+        {"name": "create_booking", "args": {"package_code": "ALP-CB01", "slot_id": slot.id}, "id": "c1"},
+        {"name": "get_prep_checklist", "args": {"package_code": "ALP-CB01"}, "id": "c2"},
+    ]), AIMessage(content="Bạn hỏi gì?"))
+    cid = new_conv(customer_client)
+    say(customer_client, cid, "đặt ALP-CB01 7h sáng mai, cần chuẩn bị gì")
+    say(customer_client, cid, "khoan đã")
+    notes = {m.tool_call_id: m.content for m in model.calls[-1]["messages"] if isinstance(m, ToolMessage)}
+    assert "chưa được đặt" in notes["c1"] and "chưa được đặt" not in notes["c2"]

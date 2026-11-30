@@ -36,16 +36,51 @@ MAX_TOOL_ROUNDS = 4
 # Lượt có các khối này (gợi ý gói, hướng dẫn chuẩn bị, đặt lịch) thì code tự gắn disclaimer.
 _INFO_BLOCKS = {"packages", "package_details", "compare", "slots", "checklist", "sources", "booked"}
 _SKIPPED = "Bỏ qua: khách có dấu hiệu cấp cứu."
+_ONE_BOOKING = "Mỗi lần chỉ đặt được một lịch; đặt lịch tiếp theo sau khi khách xác nhận lịch này."
 
 
 def turn_input(text: str, user_context: dict, page_context: dict | None) -> dict:
-    """Đầu vào một lượt: reset red_flag, alerts, blocks, tool_rounds; messages được nối thêm."""
+    """Đầu vào một lượt: reset red_flag, alerts, blocks, tool_rounds; messages được nối thêm.
+    conversation_flag không reset: cờ đỏ của các lượt trước vẫn được nhắc lại."""
     return {"messages": [HumanMessage(text)], "user_context": user_context, "page_context": page_context,
             "red_flag": None, "alerts": [], "blocks": [], "tool_rounds": 0}
 
 
 def _customer_texts(state: AgentState) -> list[str]:
     return [message_text(m) for m in state["messages"] if isinstance(m, HumanMessage)]
+
+
+def flag_of(state: AgentState) -> str | None:
+    """Mức nặng nhất của cả hội thoại, gồm lượt này."""
+    return worst([state.get("red_flag"), state.get("conversation_flag")])
+
+
+def finish_blocks(blocks: list[dict], flag: str | None) -> list[dict]:
+    """Khối do code tự gắn ở cuối lượt: nhắc cấp cứu (cờ từ lượt trước), lời khuyên khám bác sĩ, disclaimer."""
+    out = list(blocks)
+    if flag == "emergency":
+        out.insert(0, {"type": "urgent", "message": EMERGENCY_MESSAGE})
+    if flag == "see_doctor":
+        out.append({"type": "see_doctor", "message": SEE_DOCTOR_NOTE})
+    if flag or any(b.get("type") in _INFO_BLOCKS for b in out):
+        out.append({"type": "disclaimer", "text": DISCLAIMER})
+    return out
+
+
+def pending_reply(db: Session, values: dict) -> tuple[str, list[dict]]:
+    """Lượt dừng ở thẻ xác nhận đặt lịch không đi qua output_guard: kiểm chữ của LLM bằng cùng luật
+    (sai thì trả chuỗi rỗng để dùng câu mẫu) và gắn khối như output_guard."""
+    text = message_text(values["messages"][-1])
+    if text and check(text, **guard_kwargs(db, _customer_texts(values))):
+        text = ""
+    return text, finish_blocks(values.get("blocks", []), flag_of(values))
+
+
+def _ordered_calls(calls: list[dict]) -> list[dict]:
+    """check_symptoms chạy trước (cấp cứu thì không đặt lịch), create_booking chạy cuối và chỉ một lần: interrupt()
+    ở cuối node nên khi resume không có gì ghi DB sau nó, và cũng không có hai thẻ xác nhận nối nhau."""
+    rank = {"check_symptoms": 0, "create_booking": 2}
+    return sorted(calls, key=lambda c: rank.get(c["name"], 1))
 
 
 def guard_kwargs(db: Session, customer_texts: list[str]) -> dict:
@@ -71,7 +106,9 @@ def build_graph(model: BaseChatModel, checkpointer) -> CompiledStateGraph:
 
     def safety_check(state: AgentState, runtime: Runtime[AgentContext]) -> dict:
         hits = detect(_customer_texts(state)[-1])
-        return {"red_flag": worst(hits), "alerts": _with_new_alerts(state["alerts"], [asdict(h) for h in hits])}
+        red = worst(hits)
+        return {"red_flag": red, "conversation_flag": worst([state.get("conversation_flag"), red]),
+                "alerts": _with_new_alerts(state["alerts"], [asdict(h) for h in hits])}
 
     def urgent_response(state: AgentState, runtime: Runtime[AgentContext]) -> dict:
         # Chỉ giữ khối cảnh báo: người có dấu hiệu cấp cứu không được thấy gói khám hay thẻ đặt lịch.
@@ -87,13 +124,21 @@ def build_graph(model: BaseChatModel, checkpointer) -> CompiledStateGraph:
         return out
 
     def tools(state: AgentState, runtime: Runtime[AgentContext]) -> dict:
-        red, alerts, blocks, results = state["red_flag"], list(state["alerts"]), list(state["blocks"]), []
-        for call in state["messages"][-1].tool_calls:
+        red, alerts, blocks, results = state["red_flag"], list(state["alerts"]), list(state["blocks"]), {}
+        calls = state["messages"][-1].tool_calls
+        booked = False
+        for call in _ordered_calls(calls):
             if red == "emergency":  # mọi tool call phải có kết quả, nhưng không chạy tiếp (kể cả đặt lịch)
-                results.append(ToolMessage(_SKIPPED, tool_call_id=call["id"], name=call["name"], status="error"))
+                results[call["id"]] = ToolMessage(_SKIPPED, tool_call_id=call["id"], name=call["name"], status="error")
                 continue
+            if call["name"] == "create_booking":
+                if booked:
+                    results[call["id"]] = ToolMessage(_ONE_BOOKING, tool_call_id=call["id"], name=call["name"],
+                                                      status="error")
+                    continue
+                booked = True
             msg = execute_tool_call(call, runtime.context)
-            results.append(msg)
+            results[call["id"]] = msg
             artifact = msg.artifact
             if not isinstance(artifact, dict):
                 continue
@@ -102,7 +147,9 @@ def build_graph(model: BaseChatModel, checkpointer) -> CompiledStateGraph:
                 alerts = _with_new_alerts(alerts, artifact["hits"])
             else:
                 blocks.append(artifact)
-        return {"messages": results, "red_flag": red, "alerts": alerts, "blocks": blocks}
+        return {"messages": [results[c["id"]] for c in calls],  # kết quả theo đúng thứ tự tool call
+                "red_flag": red, "conversation_flag": worst([state.get("conversation_flag"), red]),
+                "alerts": alerts, "blocks": blocks}
 
     def output_guard(state: AgentState, runtime: Runtime[AgentContext]) -> dict:
         last = state["messages"][-1]
@@ -125,12 +172,7 @@ def build_graph(model: BaseChatModel, checkpointer) -> CompiledStateGraph:
             # Ngoại lệ duy nhất của việc giữ nguyên message của LLM: thay câu trả lời cuối, cùng id.
             out["messages"] = [AIMessage(content=text, id=last.id)]
 
-        blocks = list(state["blocks"])
-        if state["red_flag"] == "see_doctor":
-            blocks.append({"type": "see_doctor", "message": SEE_DOCTOR_NOTE})
-        if state["red_flag"] == "see_doctor" or any(b.get("type") in _INFO_BLOCKS for b in blocks):
-            blocks.append({"type": "disclaimer", "text": DISCLAIMER})
-        out["blocks"] = blocks
+        out["blocks"] = finish_blocks(state["blocks"], flag_of(state))
         return out
 
     def after_safety(state: AgentState) -> str:

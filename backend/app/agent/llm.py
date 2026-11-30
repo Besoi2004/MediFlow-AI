@@ -14,7 +14,8 @@ def get_chat_model() -> BaseChatModel:
     s = get_settings()
     # Nhà cung cấp khác tự đọc key của nó từ biến môi trường (OPENAI_API_KEY, ANTHROPIC_API_KEY, ...).
     extra = {"google_api_key": s.google_api_key} if s.llm_provider == "google_genai" else {}
-    return init_chat_model(s.llm_model, model_provider=s.llm_provider, **extra)
+    return init_chat_model(s.llm_model, model_provider=s.llm_provider, timeout=s.llm_timeout_seconds,
+                           max_retries=s.llm_max_retries, **extra)
 
 
 @lru_cache
