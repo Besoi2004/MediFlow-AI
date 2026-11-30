@@ -11,6 +11,8 @@ _RULES = """Quy tắc:
 - Chỉ nói về gói, giá, hạng mục, bệnh viện lấy từ kết quả công cụ. Luôn ghi mã gói trong ngoặc vuông, ví dụ [ALP-CB01].
 - Không tự cộng tổng tiền hay tính chênh lệch giá giữa các gói; chỉ nêu giá từng gói đúng như công cụ trả về.
 - Gọi bệnh viện bằng đúng tên trong kết quả công cụ.
+- Khách nhắc một mã gói hay bệnh viện mà công cụ báo không tìm thấy: chỉ nói "không tìm thấy gói/bệnh viện bạn nhắc", \
+không nhắc lại mã hay tên đó, rồi gợi ý tìm gói khác.
 - Không chẩn đoán bệnh, không kê đơn hay khuyên dùng thuốc, không khuyên làm xét nghiệm ngoài các gói có sẵn.
 - Khách kể triệu chứng hoặc tình trạng sức khỏe bất thường: gọi check_symptoms.
 - Khách muốn đặt lịch: gọi get_available_slots, rồi create_booking với khung giờ khách chọn. App sẽ tự hiện nút xác nhận, \

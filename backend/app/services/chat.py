@@ -91,7 +91,7 @@ def _age(birth: date | None) -> int | None:
     return today.year - birth.year - ((today.month, today.day) < (birth.month, birth.day))
 
 
-def _context(db: Session, user: User | None, embeddings: Embeddings) -> AgentContext:
+def agent_context(db: Session, user: User | None, embeddings: Embeddings) -> AgentContext:
     return AgentContext(db=db, user_id=user.id if user else None, user_age=_age(user.birth_date) if user else None,
                         user_gender=user.gender if user else None, embeddings=embeddings)
 
@@ -154,7 +154,7 @@ def send_message(db: Session, agent: CompiledStateGraph, conv: Conversation, *, 
 
     if _pending(agent, conv) is not None:  # khách gõ tin khác thay vì bấm xác nhận: hủy lịch đang chờ
         _close_turn(agent, conv, tool_note=_LEFT_PENDING, reply=None)
-    ctx = _context(db, user, embeddings)
+    ctx = agent_context(db, user, embeddings)
     user_context = {"age": ctx.user_age, "gender": ctx.user_gender}
     answer, blocks, alerts, pending = _run(agent, conv, db, turn_input(clean, user_context, page_context), ctx)
 
@@ -171,7 +171,7 @@ def confirm(db: Session, agent: CompiledStateGraph, conv: Conversation, *, appro
     """Tiếp tục đồ thị đang chờ xác nhận đặt lịch. Không trừ lượt, không lưu lại cảnh báo."""
     if _pending(agent, conv) is None:
         raise ChatError("no_pending")
-    ctx = _context(db, user, embeddings)
+    ctx = agent_context(db, user, embeddings)
     answer, blocks, _, pending = _run(agent, conv, db, Command(resume={"approved": approved}), ctx)
     replied = _save(db, conv, "assistant", answer, blocks=blocks)
     return TurnOut(messages=[MessageOut.model_validate(replied)], pending_confirmation=pending,

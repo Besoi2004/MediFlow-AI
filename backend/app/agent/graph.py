@@ -18,6 +18,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.agent.checkpoint import get_checkpointer
 from app.agent.llm import get_chat_model, message_text
@@ -45,6 +46,16 @@ def turn_input(text: str, user_context: dict, page_context: dict | None) -> dict
 
 def _customer_texts(state: AgentState) -> list[str]:
     return [message_text(m) for m in state["messages"] if isinstance(m, HumanMessage)]
+
+
+def guard_kwargs(db: Session, customer_texts: list[str]) -> dict:
+    """Tham số cho output_guard.check: mã, giá, bệnh viện trong DB và số tiền khách đã tự nói."""
+    prices = db.execute(select(Package.code, Package.price_vnd).join(Package.hospital)
+                        .where(Package.active, Hospital.active)).all()
+    hospitals = db.execute(select(Hospital.code, Hospital.name).where(Hospital.active)).all()
+    allowed = {p for _, p in prices}.union(*(find_amounts(t, loose=True) for t in customer_texts))
+    return {"known_codes": {c for c, _ in prices}, "allowed_amounts": allowed,
+            "known_hospitals": {x for h in hospitals for x in h}, "customer_text": "\n".join(customer_texts)}
 
 
 def _with_new_alerts(alerts: list[dict], hits: list[dict]) -> list[dict]:
@@ -94,15 +105,8 @@ def build_graph(model: BaseChatModel, checkpointer) -> CompiledStateGraph:
         return {"messages": results, "red_flag": red, "alerts": alerts, "blocks": blocks}
 
     def output_guard(state: AgentState, runtime: Runtime[AgentContext]) -> dict:
-        db = runtime.context.db
         last = state["messages"][-1]
-        customer = _customer_texts(state)
-        prices = db.execute(select(Package.code, Package.price_vnd).join(Package.hospital)
-                            .where(Package.active, Hospital.active)).all()
-        hospitals = db.execute(select(Hospital.code, Hospital.name).where(Hospital.active)).all()
-        allowed = {p for _, p in prices}.union(*(find_amounts(t, loose=True) for t in customer))
-        kwargs = {"known_codes": {c for c, _ in prices}, "allowed_amounts": allowed,
-                  "known_hospitals": {x for h in hospitals for x in h}, "customer_text": "\n".join(customer)}
+        kwargs = guard_kwargs(runtime.context.db, _customer_texts(state))
 
         problems = check(message_text(last), **kwargs)
         out: dict = {}
@@ -110,7 +114,8 @@ def build_graph(model: BaseChatModel, checkpointer) -> CompiledStateGraph:
             text = SAFE_FALLBACK
             if problems:
                 note = HumanMessage(f"[Hệ thống] Câu trả lời vừa rồi có lỗi: {'; '.join(problems)}. "
-                                    "Viết lại, chỉ dùng mã gói và giá trong kết quả công cụ.")
+                                    "Viết lại, chỉ dùng mã gói và giá trong kết quả công cụ; không nhắc lại mã, "
+                                    "tên hay số tiền bị báo lỗi, kể cả để nói là không có.")
                 try:
                     retry = model.invoke([*prompt(state), note])  # câu nhắc này không lưu vào state
                     if not getattr(retry, "tool_calls", None) and not check(message_text(retry), **kwargs):
