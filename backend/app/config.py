@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 10080
     cookie_secure: bool = False
     guest_cookie_secret: str
+    # Đăng nhập sai quá số lần này trong cửa sổ thời gian thì khóa email đó tới hết cửa sổ.
+    login_max_failures: int = 5
+    login_lock_minutes: int = 15
 
     llm_provider: str = "google_genai"
     llm_model: str = "gemini-3.5-flash-lite"

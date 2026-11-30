@@ -250,4 +250,18 @@ def check(text: str, *, known_codes: set[str], allowed_amounts: set[int],
         problems += [f"Bệnh viện không có trong danh mục: {h}" for h in _unknown_hospitals(text, known_hospitals)]
     problems += [f"Số tiền không khớp giá gói nào: {n}" for n in sorted(find_amounts(text) - allowed_amounts)]
     problems += [f"Câu có dạng chẩn đoán hoặc kê đơn: '{s}'" for s in _forbidden_sentences(text, customer_text)]
+    if _not_vietnamese(text):
+        problems.append("Câu trả lời phải viết bằng tiếng Việt")
     return problems
+
+
+_MIN_WORDS_FOR_LANGUAGE = 8  # câu ngắn ("OK, gói [ALP-CB01] nhé") không đủ để đoán ngôn ngữ
+_MIN_ACCENTED_RATIO = 0.35  # câu tiếng Việt thường có quá nửa số từ mang dấu; tiếng Anh kèm tên bệnh viện thì ít
+
+
+def _not_vietnamese(text: str) -> bool:
+    """Luật chẩn đoán/kê đơn ở trên chỉ hiểu tiếng Việt, nên câu trả lời bằng ngôn ngữ khác bị chặn luôn."""
+    words = [w for w in words_vi(_BRACKETED_CODE.sub(" ", text)) if any(c.isalpha() for c in w)]
+    if len(words) < _MIN_WORDS_FOR_LANGUAGE:
+        return False
+    return sum(has_vi_marks(w) for w in words) / len(words) < _MIN_ACCENTED_RATIO

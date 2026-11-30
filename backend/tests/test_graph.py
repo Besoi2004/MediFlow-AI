@@ -211,5 +211,5 @@ def test_emergency_carries_to_next_turn(ctx):  # review I4
     g, cfg, _ = run(model, ctx, "tôi đau ngực dữ dội")
     out = g.invoke(turn_input("vậy tư vấn gói khám tổng quát cho tôi", {"age": 35, "gender": "male"}, None), cfg,
                    context=ctx)
-    assert "cấp cứu" in model.calls[0]["messages"][0].content
+    assert "115" in model.calls[0]["messages"][0].content
     assert out["blocks"][0]["type"] == "urgent"

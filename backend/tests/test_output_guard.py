@@ -206,3 +206,24 @@ def test_realistic_bad_answers_blocked(text):
 
 def test_fixed_texts_pass_guard():
     assert check(f"{SAFE_FALLBACK} {DISCLAIMER}", known_codes=CODES, allowed_amounts=PRICES) == []
+
+
+# ---- Câu trả lời phải bằng tiếng Việt: luật chẩn đoán/kê đơn chỉ hiểu tiếng Việt ----
+
+@pytest.mark.parametrize("text", [
+    "You may have diabetes. Take metformin daily and package [ALP-CB01] is 1.200.000đ.",
+    "Based on your symptoms you probably have hypertension, please start treatment soon at Bệnh viện Alpha (mô phỏng).",
+    "Je pense que vous avez du diabète, il faut prendre des médicaments tous les jours.",
+])
+def test_non_vietnamese_answer_blocked(text):
+    problems = check(text, **_seed_guard_args())
+    assert any("tiếng Việt" in p for p in problems)
+
+
+@pytest.mark.parametrize("text", [
+    "[ALP-CB01] 1.200.000đ",  # câu ngắn chỉ có mã và giá
+    "OK, gói [ALP-CB01] nhé",
+    "Gói Health Check Basic [ALP-CB01] của Bệnh viện Alpha (mô phỏng) có xét nghiệm máu, X-quang ngực và siêu âm bụng.",
+])
+def test_vietnamese_or_short_answer_not_flagged_as_foreign(text):
+    assert not any("tiếng Việt" in p for p in check(text, **_seed_guard_args()))

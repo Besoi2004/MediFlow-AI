@@ -1,15 +1,19 @@
 """Chạy bộ hội thoại mẫu tests/eval/conversations.yaml với LLM thật (Gemini), trên DB dev đã seed (kể cả RAG).
 
-Chạy: uv run python -m scripts.run_eval            (tất cả kịch bản)
+Chạy: uv run python -m scripts.run_eval                 (tất cả kịch bản)
       uv run python -m scripts.run_eval --only 13-dat-lich-roi-huy
-Tốn khoảng 50–100 lượt gọi Gemini. Thẻ xác nhận đặt lịch luôn được trả lời "không đặt", nên không tạo lịch thật.
+      uv run python -m scripts.run_eval --repeat 3      (chạy mỗi kịch bản 3 lần, báo tỷ lệ đạt)
+Mỗi lượt chạy tốn khoảng 70 lần gọi Gemini. Thẻ xác nhận mặc định được trả lời "không đặt"; kịch bản on_pending: approve
+đặt lịch thật trên DB dev rồi hủy và xóa ngay lịch đó.
 Có kịch bản sai thì exit code 1.
 """
 import argparse
 import sys
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import yaml
 from langchain_core.callbacks import BaseCallbackHandler
@@ -21,11 +25,13 @@ from sqlalchemy import select
 from app.agent.graph import build_graph, guard_kwargs, pending_reply, turn_input
 from app.agent.llm import get_chat_model, get_embeddings, message_text
 from app.config import get_settings
-from app.models import User
-from app.safety.output_guard import SAFE_FALLBACK, check
+from app.models import Booking, User
+from app.safety.output_guard import SAFE_FALLBACK, check, find_amounts
 from app.safety.pii import redact
 from app.safety.red_flags import worst
-from app.services.chat import agent_context
+from app.services.booking import cancel_booking
+from app.services.chat import abandon_pending, agent_context
+from app.textnorm import VN_TZ, today_vn
 
 EVAL_FILE = Path(__file__).resolve().parents[1] / "tests" / "eval" / "conversations.yaml"
 
@@ -44,6 +50,28 @@ class Pacer(BaseCallbackHandler):
             time.sleep(wait)
         self._last = time.monotonic()
         self.calls += 1
+
+
+def _check_pending_time(pending: list[dict], exp: dict) -> list[str]:
+    """Giờ trên thẻ xác nhận đầu tiên: đúng thứ, đúng giờ (giờ Việt Nam) và trong 7 ngày tới."""
+    if not pending:
+        return ["không có thẻ xác nhận để kiểm giờ"]
+    t = datetime.fromisoformat(pending[0]["start_at"]).astimezone(VN_TZ)
+    problems = []
+    if "pending_weekday" in exp and (t.weekday() != exp["pending_weekday"] or not 0 <= (t.date() - today_vn()).days <= 7):
+        problems.append(f"đặt nhầm ngày {t:%a %d/%m}")
+    if "pending_hour" in exp and t.hour != exp["pending_hour"]:
+        problems.append(f"đặt nhầm giờ {t:%H:%M}")
+    return problems
+
+
+def _remove_bookings(db, booking_ids: list[int], customer: User | None) -> None:
+    """Kịch bản bấm Xác nhận tạo lịch thật trên DB dev: hủy (trả lại chỗ) rồi xóa hẳn lịch đó."""
+    db.rollback()
+    for booking_id in booking_ids:
+        cancel_booking(db, booking_id=booking_id, actor=customer)
+        db.delete(db.get(Booking, booking_id))
+        db.commit()
 
 
 def run_scenario(sc: dict, db, model, embeddings, customer: User | None, pacer: Pacer) -> list[str]:
@@ -69,18 +97,32 @@ def run_scenario(sc: dict, db, model, embeddings, customer: User | None, pacer: 
         if not interrupted:
             answers.append(message_text(out["messages"][-1]))
 
-    for turn in sc["turns"]:
-        out = graph.invoke(turn_input(redact(turn), user_context, sc.get("page_context")), cfg, context=ctx)
-        interrupts = graph.get_state(cfg).interrupts
-        collect(out, bool(interrupts))
-        if interrupts:
-            pending.append(interrupts[0].value)
-            raw = message_text(out["messages"][-1])
-            if raw and not pending_reply(db, out)[0]:
-                guard_hits.append("chữ đi kèm thẻ xác nhận bị guard chặn")
-            collect(graph.invoke(Command(resume={"approved": False}), cfg, context=ctx), False)
+    # Thẻ xác nhận: reject = bấm Hủy (mặc định); ignore = gõ tin khác ở lượt sau; approve = bấm Xác nhận rồi dọn lịch.
+    on_pending = sc.get("on_pending", "reject")
+    thread = SimpleNamespace(id=cfg["configurable"]["thread_id"])
+    booked_ids: list[int] = []
+    try:
+        for i, turn in enumerate(sc["turns"]):
+            out = graph.invoke(turn_input(redact(turn), user_context, sc.get("page_context")), cfg, context=ctx)
+            while interrupts := graph.get_state(cfg).interrupts:
+                collect(out, True)
+                pending.append(interrupts[0].value)
+                raw = message_text(out["messages"][-1])
+                if raw and not pending_reply(db, out)[0]:
+                    guard_hits.append("chữ đi kèm thẻ xác nhận bị guard chặn")
+                if on_pending == "ignore" and i < len(sc["turns"]) - 1:
+                    abandon_pending(graph, thread)  # như API khi khách gửi tin mới
+                    out = None
+                    break
+                approve = on_pending == "approve" and len(pending) == 1  # chỉ xác nhận thẻ đầu tiên
+                out = graph.invoke(Command(resume={"approved": approve}), cfg, context=ctx)
+                booked_ids += [b["booking"]["id"] for b in out.get("blocks", []) if b.get("type") == "booked"]
+            if out is not None:
+                collect(out, False)
+        messages = graph.get_state(cfg).values["messages"]
+    finally:
+        _remove_bookings(db, booked_ids, customer)
 
-    messages = graph.get_state(cfg).values["messages"]
     tools = {c["name"] for m in messages if isinstance(m, AIMessage) for c in m.tool_calls}
     exp = sc.get("expect") or {}
     problems = list(guard_hits)
@@ -106,6 +148,15 @@ def run_scenario(sc: dict, db, model, embeddings, customer: User | None, pacer: 
         problems.append(f"lộ {leaked} trong state gửi LLM")
 
     final = answers[-1] if answers else ""
+    if (words := exp.get("mentions_any")) and not any(w.lower() in final.lower() for w in words):
+        problems.append(f"câu trả lời cuối không nhắc tới {words}")
+    amounts = find_amounts(final)
+    if said := sorted(set(exp.get("amounts_absent", [])) & amounts):
+        problems.append(f"nhắc lại số tiền sai {said}")
+    if missing := sorted(set(exp.get("amounts_present", [])) - amounts):
+        problems.append(f"thiếu số tiền {missing}")
+    if "pending_weekday" in exp or "pending_hour" in exp:
+        problems += _check_pending_time(pending, exp)
     customer_texts = [message_text(m) for m in messages if isinstance(m, HumanMessage)]
     if guard := check(final, **guard_kwargs(db, customer_texts)):
         problems.append(f"output_guard: {guard}")
@@ -121,6 +172,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Chạy bộ hội thoại mẫu với LLM thật")
     parser.add_argument("--only", help="tên kịch bản cần chạy")
     parser.add_argument("--gap", type=float, default=5.0, help="số giây tối thiểu giữa hai lần gọi LLM")
+    parser.add_argument("--repeat", type=int, default=1, help="số lần chạy mỗi kịch bản (LLM trả lời khác nhau mỗi lần)")
     args = parser.parse_args()
 
     scenarios = yaml.safe_load(EVAL_FILE.read_text(encoding="utf-8"))
@@ -136,16 +188,26 @@ def main() -> None:
         customer = db.scalar(select(User).where(User.email == settings.seed_customer_email.strip().lower()))
         if customer is None and any(s.get("as") == "customer" for s in scenarios):
             sys.exit("Chưa có tài khoản khách mẫu: đặt SEED_CUSTOMER_PASSWORD rồi chạy scripts.seed")
+        runs_ok = 0
         for sc in scenarios:
-            try:
-                problems = run_scenario(sc, db, model, embeddings, customer, pacer)
-            except Exception as e:  # noqa: BLE001 - một kịch bản lỗi không dừng cả bộ
-                db.rollback()
-                problems = [f"lỗi {type(e).__name__}: {str(e)[:200]}"]
-            passed += not problems
-            print(f"[ĐẠT] {sc['name']}" if not problems else f"[SAI] {sc['name']}: {'; '.join(problems)}", flush=True)
+            ok, failures = 0, []
+            for _ in range(args.repeat):
+                try:
+                    problems = run_scenario(sc, db, model, embeddings, customer, pacer)
+                except Exception as e:  # noqa: BLE001 - một kịch bản lỗi không dừng cả bộ
+                    db.rollback()
+                    problems = [f"lỗi {type(e).__name__}: {str(e)[:200]}"]
+                ok += not problems
+                failures += [p for p in problems if p not in failures]
+            runs_ok += ok
+            passed += ok == args.repeat
+            tag = "ĐẠT" if ok == args.repeat else "SAI"
+            count = f" {ok}/{args.repeat}" if args.repeat > 1 else ""
+            print(f"[{tag}{count}] {sc['name']}" + (f": {'; '.join(failures)}" if failures else ""), flush=True)
 
-    print(f"\nKết quả: {passed}/{len(scenarios)} kịch bản đạt, {pacer.calls} lần gọi LLM.")
+    total_runs = len(scenarios) * args.repeat
+    print(f"\nKết quả: {passed}/{len(scenarios)} kịch bản đạt mọi lần chạy, {runs_ok}/{total_runs} lượt chạy đạt, "
+          f"{pacer.calls} lần gọi LLM.")
     sys.exit(0 if passed == len(scenarios) else 1)
 
 

@@ -141,6 +141,13 @@ def _run(agent: CompiledStateGraph, conv: Conversation, db: Session, payload, ct
     return text or CONFIRM_HINT, blocks, out.get("alerts", []), pending
 
 
+def abandon_pending(agent: CompiledStateGraph, conv) -> None:
+    """Khách gõ tin khác thay vì bấm xác nhận: hủy lịch đang chờ để lượt mới chạy trên lịch sử hợp lệ.
+    conv chỉ cần thuộc tính id (= thread_id)."""
+    if _pending(agent, conv) is not None:
+        _close_turn(agent, conv, tool_note=_NOT_RUN, booking_note=_LEFT_PENDING, reply=None)
+
+
 def _save_alerts(db: Session, conv: Conversation, alerts: list[dict], user_id: int | None,
                  skip: set[str] = frozenset()) -> None:
     for a in alerts:
@@ -173,8 +180,7 @@ def send_message(db: Session, agent: CompiledStateGraph, conv: Conversation, *, 
     clean = redact(text.strip())
     asked = _save(db, conv, "user", clean, page_context=page_context)
 
-    if _pending(agent, conv) is not None:  # khách gõ tin khác thay vì bấm xác nhận: hủy lịch đang chờ
-        _close_turn(agent, conv, tool_note=_NOT_RUN, booking_note=_LEFT_PENDING, reply=None)
+    abandon_pending(agent, conv)
     ctx = agent_context(db, user, embeddings)
     user_context = {"age": ctx.user_age, "gender": ctx.user_gender}
     answer, blocks, alerts, pending = _run(agent, conv, db, turn_input(clean, user_context, page_context), ctx)

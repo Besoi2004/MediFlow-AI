@@ -69,6 +69,16 @@ def db(engine) -> Iterator[Session]:
         conn.execute(sa.text(f"truncate {tables} restart identity cascade"))
 
 
+@pytest.fixture(autouse=True)
+def _fresh_login_limiter():
+    """Bộ đếm đăng nhập sai nằm trong bộ nhớ của process: xóa giữa các test."""
+    from app.ratelimit import login_limiter
+
+    login_limiter.clear()
+    yield
+    login_limiter.clear()
+
+
 @pytest.fixture
 def catalog(db) -> None:
     from scripts.seed import DATA_DIR, seed_catalog
