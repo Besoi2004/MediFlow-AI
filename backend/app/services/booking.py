@@ -10,6 +10,18 @@ from app.models import Booking, Hospital, Package, TimeSlot, User
 from app.services import catalog
 from app.textnorm import VN_TZ
 
+# Thông báo tiếng Việt theo mã lỗi, dùng chung cho API và tools của trợ lý.
+ERROR_MESSAGES = {
+    "package_not_found": "Không tìm thấy gói khám",
+    "slot_not_found": "Không tìm thấy khung giờ",
+    "booking_not_found": "Không tìm thấy lịch hẹn",
+    "slot_wrong_hospital": "Khung giờ không thuộc bệnh viện của gói này",
+    "slot_in_past": "Khung giờ đã qua",
+    "slot_full": "Khung giờ đã hết chỗ",
+    "duplicate_booking": "Bạn đã đặt gói này vào khung giờ này rồi",
+    "already_cancelled": "Lịch hẹn đã được hủy trước đó",
+}
+
 
 class BookingError(Exception):
     def __init__(self, code: str):

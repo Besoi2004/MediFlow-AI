@@ -146,3 +146,14 @@ def make_slot(db):
 @pytest.fixture
 def two_customer_ids(db) -> tuple[int, int]:
     return _user(db, "c1@kh.test").id, _user(db, "c2@kh.test").id
+
+
+@pytest.fixture
+def ctx(db, catalog):
+    """Ngữ cảnh chạy tool/đồ thị: khách nam 35 tuổi chưa đăng nhập, embeddings giả."""
+    from langchain_core.embeddings import DeterministicFakeEmbedding
+
+    from app.agent.state import AgentContext
+
+    return AgentContext(db=db, user_id=None, user_age=35, user_gender="male",
+                        embeddings=DeterministicFakeEmbedding(size=768))

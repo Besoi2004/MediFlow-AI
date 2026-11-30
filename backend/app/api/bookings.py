@@ -7,28 +7,27 @@ from app.auth import require_role
 from app.db import DbSession
 from app.models import Booking, User
 from app.schemas import BookingIn, BookingOut, ChecklistItem
-from app.services.booking import BookingError, cancel_booking, create_booking, list_bookings
+from app.services.booking import ERROR_MESSAGES, BookingError, cancel_booking, create_booking, list_bookings
 from app.services.prep import prep_checklist
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
 
 Customer = Annotated[User, Depends(require_role("customer"))]
 
-_ERRORS = {
-    "package_not_found": (404, "Không tìm thấy gói khám"),
-    "slot_not_found": (404, "Không tìm thấy khung giờ"),
-    "booking_not_found": (404, "Không tìm thấy lịch hẹn"),
-    "slot_wrong_hospital": (400, "Khung giờ không thuộc bệnh viện của gói này"),
-    "slot_in_past": (400, "Khung giờ đã qua"),
-    "slot_full": (409, "Khung giờ đã hết chỗ"),
-    "duplicate_booking": (409, "Bạn đã đặt gói này vào khung giờ này rồi"),
-    "already_cancelled": (409, "Lịch hẹn đã được hủy trước đó"),
+_STATUS = {
+    "package_not_found": 404,
+    "slot_not_found": 404,
+    "booking_not_found": 404,
+    "slot_wrong_hospital": 400,
+    "slot_in_past": 400,
+    "slot_full": 409,
+    "duplicate_booking": 409,
+    "already_cancelled": 409,
 }
 
 
 def raise_http(e: BookingError) -> NoReturn:
-    status, message = _ERRORS[e.code]
-    raise HTTPException(status, message) from e
+    raise HTTPException(_STATUS[e.code], ERROR_MESSAGES[e.code]) from e
 
 
 @router.post("", response_model=BookingOut, status_code=201)
