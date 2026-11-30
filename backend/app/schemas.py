@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
-from app.models import Booking, Package
+from app.models import Alert, Booking, Package
 from app.textnorm import today_vn
 
 Gender = Literal["male", "female"]
@@ -241,3 +241,24 @@ class ConversationOut(BaseModel):
     messages: list[MessageOut]
     pending_confirmation: dict | None
     remaining_today: int
+
+
+class AlertOut(BaseModel):
+    id: int
+    created_at: datetime
+    severity: Literal["emergency", "see_doctor"]
+    rule_id: str
+    matched_text: str  # đã che PII
+    status: Literal["open", "resolved"]
+    conversation_id: uuid.UUID
+    # Tư vấn viên là nhân viên nền tảng nên được thấy tên và SĐT để liên hệ; khách chưa đăng nhập thì trống.
+    customer_name: str | None
+    customer_phone: str | None
+
+    @classmethod
+    def of(cls, a: Alert) -> "AlertOut":
+        return cls(
+            id=a.id, created_at=a.created_at, severity=a.severity, rule_id=a.rule_id, matched_text=a.matched_text,
+            status=a.status, conversation_id=a.conversation_id,
+            customer_name=a.user.full_name if a.user else None, customer_phone=a.user.phone if a.user else None,
+        )

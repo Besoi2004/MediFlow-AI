@@ -1,16 +1,20 @@
-"""API cho tư vấn viên: lịch hẹn (cảnh báo và hội thoại ở Kế hoạch 4)."""
+"""API cho tư vấn viên: lịch hẹn, cảnh báo cờ đỏ, đọc hội thoại (đã che PII)."""
+import uuid
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import AfterValidator
+from sqlalchemy import select
+from sqlalchemy.orm import joinedload
 
 from app.api.bookings import raise_http
 from app.auth import require_role
 from app.db import DbSession
-from app.models import User
-from app.schemas import ConsultantBookingOut
+from app.models import Alert, Conversation, User
+from app.schemas import AlertOut, ConsultantBookingOut, ConversationOut
 from app.services.booking import BookingError, cancel_booking, list_bookings
+from app.services.chat import history
 from app.textnorm import within_a_year
 
 router = APIRouter(prefix="/consultant", tags=["consultant"])
@@ -37,3 +41,29 @@ def cancel(booking_id: int, user: Consultant, db: DbSession):
     except BookingError as e:
         raise_http(e)
     return ConsultantBookingOut.of(b)
+
+
+@router.get("/alerts", response_model=list[AlertOut])
+def alerts(_: Consultant, db: DbSession, status: Literal["open", "resolved"] | None = None):
+    q = select(Alert).options(joinedload(Alert.user)).order_by(Alert.created_at.desc(), Alert.id.desc())
+    if status:
+        q = q.where(Alert.status == status)
+    return [AlertOut.of(a) for a in db.scalars(q)]
+
+
+@router.post("/alerts/{alert_id}/resolve", response_model=AlertOut)
+def resolve_alert(alert_id: int, _: Consultant, db: DbSession):
+    a = db.get(Alert, alert_id)
+    if a is None:
+        raise HTTPException(404, "Không tìm thấy cảnh báo")
+    a.status = "resolved"
+    db.commit()
+    return AlertOut.of(a)
+
+
+@router.get("/conversations/{conv_id}", response_model=ConversationOut)
+def conversation(conv_id: uuid.UUID, _: Consultant, db: DbSession):
+    conv = db.get(Conversation, conv_id)
+    if conv is None:
+        raise HTTPException(404, "Không tìm thấy cuộc trò chuyện")
+    return ConversationOut(id=conv.id, messages=history(db, conv), pending_confirmation=None, remaining_today=0)
