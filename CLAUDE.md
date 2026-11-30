@@ -10,7 +10,7 @@ Dự án tự học theo đề VMEC-15: nền tảng đặt lịch gói khám đ
 | 1 | `docs/superpowers/plans/2026-11-21-plan-1-khoi-tao-va-backend.md` | xong |
 | 2 | `docs/superpowers/plans/2026-11-21-plan-2-loi-an-toan.md` | xong |
 | 3 | `docs/superpowers/plans/2026-11-21-plan-3-giao-dien-dat-kham.md` | xong |
-| 4 | `docs/superpowers/plans/2026-11-21-plan-4-agent.md` | chưa làm |
+| 4 | `docs/superpowers/plans/2026-11-21-plan-4-agent.md` | xong |
 | 5 | `docs/superpowers/plans/2026-11-21-plan-5-tro-ly-tren-giao-dien.md` | chưa làm |
 | 6 | `docs/superpowers/plans/2026-11-21-plan-6-deploy.md` | chưa làm |
 
