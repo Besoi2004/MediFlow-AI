@@ -1,5 +1,5 @@
 """API đăng ký, đăng nhập, đăng xuất, thông tin tài khoản."""
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -12,8 +12,10 @@ from app.auth import (
     verify_password,
 )
 from app.db import DbSession
+from app.guest import read_guest
 from app.models import User
 from app.schemas import LoginIn, RegisterIn, UserOut
+from app.services.chat import claim_guest_conversations
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -21,7 +23,7 @@ _EMAIL_TAKEN = "Email đã được đăng ký"
 
 
 @router.post("/register", response_model=UserOut, status_code=201)
-def register(body: RegisterIn, response: Response, db: DbSession):
+def register(body: RegisterIn, request: Request, response: Response, db: DbSession):
     if db.scalar(select(User.id).where(User.email == body.email)):
         raise HTTPException(409, _EMAIL_TAKEN)
     user = User(
@@ -34,15 +36,17 @@ def register(body: RegisterIn, response: Response, db: DbSession):
     except IntegrityError as e:  # hai người đăng ký cùng email cùng lúc
         db.rollback()
         raise HTTPException(409, _EMAIL_TAKEN) from e
+    claim_guest_conversations(db, read_guest(request), user.id)  # hội thoại lúc chưa đăng nhập chuyển sang tài khoản
     set_auth_cookie(response, create_access_token(user.id))
     return user
 
 
 @router.post("/login", response_model=UserOut)
-def login(body: LoginIn, response: Response, db: DbSession):
+def login(body: LoginIn, request: Request, response: Response, db: DbSession):
     user = db.scalar(select(User).where(User.email == body.email))
     if user is None or not verify_password(body.password, user.password_hash):
         raise HTTPException(401, "Email hoặc mật khẩu không đúng")
+    claim_guest_conversations(db, read_guest(request), user.id)
     set_auth_cookie(response, create_access_token(user.id))
     return user
 

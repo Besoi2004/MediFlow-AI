@@ -3,7 +3,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.api import auth, bookings, consultant, hospitals, packages
+from app.api import auth, bookings, chat, consultant, hospitals, packages
 
 app = FastAPI(title="MediFlow API")
 
@@ -43,5 +43,6 @@ api.include_router(auth.router)
 api.include_router(hospitals.router)
 api.include_router(packages.router)
 api.include_router(bookings.router)
+api.include_router(chat.router)
 api.include_router(consultant.router)
 app.include_router(api)

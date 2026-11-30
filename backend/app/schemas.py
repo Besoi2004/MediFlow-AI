@@ -1,5 +1,6 @@
 """Pydantic schema cho request/response."""
 import re
+import uuid
 from datetime import date, datetime
 from typing import Annotated, Literal
 
@@ -189,3 +190,54 @@ class ConsultantBookingOut(BookingOut):
 class ChecklistItem(BaseModel):
     text: str
     items: list[str]
+
+
+# ---- Trợ lý AI ----
+
+_CODE = r"^[A-Za-z0-9-]{1,20}$"  # chỉ ký tự của mã: page_context được chèn vào prompt nên không nhận chữ tự do
+MAX_MESSAGE_LENGTH = 2000
+
+
+class PageContext(BaseModel):
+    page: Literal["home", "hospitals", "hospital", "packages", "package", "compare", "bookings", "other"]
+    code: Annotated[str, Field(pattern=_CODE)] | None = None
+    codes: list[Annotated[str, Field(pattern=_CODE)]] | None = Field(default=None, max_length=3)
+
+
+class MessageIn(BaseModel):
+    text: str
+    page_context: PageContext | None = None
+
+    @field_validator("text")
+    @classmethod
+    def _text_length(cls, v: str) -> str:
+        v = v.strip()
+        if not 1 <= len(v) <= MAX_MESSAGE_LENGTH:
+            raise ValueError("Tin nhắn trống hoặc quá dài")
+        return v
+
+
+class ConfirmIn(BaseModel):
+    approved: bool
+
+
+class MessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    role: Literal["user", "assistant"]
+    text: str
+    blocks: list[dict]
+    created_at: datetime
+
+
+class TurnOut(BaseModel):
+    messages: list[MessageOut]  # chỉ các tin tạo ra trong lượt này
+    pending_confirmation: dict | None
+    remaining_today: int
+
+
+class ConversationOut(BaseModel):
+    id: uuid.UUID
+    messages: list[MessageOut]
+    pending_confirmation: dict | None
+    remaining_today: int

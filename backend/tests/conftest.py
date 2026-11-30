@@ -157,3 +157,23 @@ def ctx(db, catalog):
 
     return AgentContext(db=db, user_id=None, user_age=35, user_gender="male",
                         embeddings=DeterministicFakeEmbedding(size=768))
+
+
+@pytest.fixture
+def agent_with(client):
+    """Thay agent thật bằng đồ thị chạy model giả (InMemorySaver); trả model để test xem các lần gọi."""
+    from fakes import FakeToolModel
+    from langchain_core.embeddings import DeterministicFakeEmbedding
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    from app.agent.graph import build_graph, get_agent
+    from app.agent.llm import get_embeddings
+
+    def _make(*messages):
+        model = FakeToolModel(messages=iter(messages))
+        graph = build_graph(model, InMemorySaver())
+        app.dependency_overrides[get_agent] = lambda: graph
+        app.dependency_overrides[get_embeddings] = lambda: DeterministicFakeEmbedding(size=768)
+        return model
+
+    return _make

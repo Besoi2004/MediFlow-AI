@@ -1,0 +1,204 @@
+"""Hội thoại với trợ lý: quyền sở hữu, quota, gửi tin, xác nhận đặt lịch, chuyển hội thoại khách sang tài khoản.
+
+Không bao giờ ghi nội dung chat vào log; tin nhắn lưu DB và gửi LLM đều là bản đã che PII.
+"""
+import logging
+import uuid
+from datetime import date, datetime, time
+
+from langchain_core.embeddings import Embeddings
+from langchain_core.messages import AIMessage, ToolMessage
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.types import Command
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
+
+from app.agent.graph import turn_input
+from app.agent.llm import message_text
+from app.agent.state import AgentContext
+from app.config import get_settings
+from app.models import Alert, ChatMessage, Conversation, User
+from app.safety.pii import redact
+from app.schemas import ConversationOut, MessageOut, TurnOut
+from app.textnorm import VN_TZ, today_vn
+
+log = logging.getLogger(__name__)
+
+BUSY = "Xin lỗi, trợ lý đang bận. Bạn thử lại sau ít phút nhé."
+CONFIRM_HINT = "Bạn kiểm tra thông tin bên dưới rồi bấm Xác nhận để đặt lịch nhé."
+_FAILED_TOOL = "Lỗi hệ thống, công cụ không chạy được."
+_LEFT_PENDING = "Khách không bấm xác nhận mà gửi tin nhắn khác, lịch chưa được đặt."
+
+
+class ChatError(Exception):
+    """code: conversation_not_found | quota_user | quota_guest | quota_all_guests | no_pending."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def _cfg(conv: Conversation) -> dict:
+    return {"configurable": {"thread_id": str(conv.id)}}
+
+
+def create_conversation(db: Session, *, user: User | None, guest_id: uuid.UUID | None) -> Conversation:
+    conv = Conversation(user_id=user.id if user else None, guest_id=None if user else guest_id)
+    db.add(conv)
+    db.commit()
+    return conv
+
+
+def get_conversation(db: Session, conv_id: uuid.UUID, *, user: User | None, guest_id: uuid.UUID | None) -> Conversation:
+    conv = db.get(Conversation, conv_id)
+    owned = conv is not None and (
+        (user is not None and conv.user_id == user.id)
+        or (conv.user_id is None and guest_id is not None and conv.guest_id == guest_id)
+    )
+    if not owned:
+        raise ChatError("conversation_not_found")  # không cho biết hội thoại của người khác có tồn tại
+    return conv
+
+
+def _count_today(db: Session, *conditions) -> int:
+    start = datetime.combine(today_vn(), time(0), VN_TZ)
+    q = (select(func.count(ChatMessage.id)).join(Conversation, ChatMessage.conversation_id == Conversation.id)
+         .where(ChatMessage.role == "user", ChatMessage.created_at >= start, *conditions))
+    return db.scalar(q)
+
+
+def _quota(db: Session, *, user: User | None, guest_id: uuid.UUID | None) -> tuple[int, str]:
+    """(số lượt còn lại hôm nay, mã lỗi khi hết)."""
+    s = get_settings()
+    if user is not None:
+        return s.chat_daily_limit_per_user - _count_today(db, Conversation.user_id == user.id), "quota_user"
+    # shortcut: khách xóa cookie thì có lại lượt riêng, nhưng giới hạn tổng của mọi khách vẫn giữ quota Gemini.
+    all_left = s.chat_daily_limit_all_guests - _count_today(db, Conversation.user_id.is_(None))
+    if all_left <= 0:
+        return 0, "quota_all_guests"
+    mine = _count_today(db, Conversation.user_id.is_(None), Conversation.guest_id == guest_id) if guest_id else 0
+    return min(s.chat_daily_limit_per_guest - mine, all_left), "quota_guest"
+
+
+def remaining_today(db: Session, *, user: User | None, guest_id: uuid.UUID | None) -> int:
+    return max(0, _quota(db, user=user, guest_id=guest_id)[0])
+
+
+def _age(birth: date | None) -> int | None:
+    if birth is None:
+        return None
+    today = today_vn()
+    return today.year - birth.year - ((today.month, today.day) < (birth.month, birth.day))
+
+
+def _context(db: Session, user: User | None, embeddings: Embeddings) -> AgentContext:
+    return AgentContext(db=db, user_id=user.id if user else None, user_age=_age(user.birth_date) if user else None,
+                        user_gender=user.gender if user else None, embeddings=embeddings)
+
+
+def _pending(agent: CompiledStateGraph, conv: Conversation) -> dict | None:
+    interrupts = agent.get_state(_cfg(conv)).interrupts
+    return interrupts[0].value if interrupts else None
+
+
+def _close_turn(agent: CompiledStateGraph, conv: Conversation, *, tool_note: str, reply: AIMessage | None) -> list[dict]:
+    """Đóng lượt đang dở trong checkpoint: mọi tool call chưa có kết quả được trả lời bằng tool_note (Gemini từ chối
+    lịch sử có tool call treo), thêm reply nếu có, rồi kết thúc lượt. Trả về blocks đã có của lượt đó."""
+    cfg = _cfg(conv)
+    snap = agent.get_state(cfg)
+    messages = snap.values.get("messages", [])
+    answered = {m.tool_call_id for m in messages if isinstance(m, ToolMessage)}
+    calls = [c for m in messages[-1:] if isinstance(m, AIMessage) for c in m.tool_calls if c["id"] not in answered]
+    patch = [ToolMessage(tool_note, tool_call_id=c["id"], name=c["name"], status="error") for c in calls]
+    patch += [reply] if reply else []
+    if patch or snap.next:
+        agent.update_state(cfg, {"messages": patch}, as_node="output_guard")
+    return list(snap.values.get("blocks", []))
+
+
+def _run(agent: CompiledStateGraph, conv: Conversation, db: Session, payload, ctx: AgentContext) -> tuple[str, list, dict, dict | None]:
+    """Chạy đồ thị; lỗi bất kỳ (Gemini 429/500/timeout...) thành câu xin lỗi. Trả (chữ, blocks, alerts, pending)."""
+    try:
+        out = agent.invoke(payload, _cfg(conv), context=ctx)
+    except Exception as e:  # noqa: BLE001
+        log.warning("agent failed: %s", type(e).__name__)  # không log nội dung chat
+        db.rollback()
+        try:
+            blocks = _close_turn(agent, conv, tool_note=_FAILED_TOOL, reply=AIMessage(BUSY))
+        except Exception as e2:  # noqa: BLE001
+            log.warning("agent cleanup failed: %s", type(e2).__name__)
+            blocks = []
+        return BUSY, blocks, [], None
+    pending = _pending(agent, conv)
+    last = out["messages"][-1]
+    text = message_text(last)
+    if pending is not None:
+        text = text or CONFIRM_HINT
+    return text, out.get("blocks", []), out.get("alerts", []), pending
+
+
+def _save(db: Session, conv: Conversation, role: str, text: str, **fields) -> ChatMessage:
+    msg = ChatMessage(conversation_id=conv.id, role=role, text=text, **fields)
+    db.add(msg)
+    db.commit()
+    return msg
+
+
+def send_message(db: Session, agent: CompiledStateGraph, conv: Conversation, *, text: str, page_context: dict | None,
+                 user: User | None, guest_id: uuid.UUID | None, embeddings: Embeddings) -> TurnOut:
+    left, code = _quota(db, user=user, guest_id=guest_id)
+    if left <= 0:
+        raise ChatError(code)
+    clean = redact(text.strip())
+    asked = _save(db, conv, "user", clean, page_context=page_context)
+
+    if _pending(agent, conv) is not None:  # khách gõ tin khác thay vì bấm xác nhận: hủy lịch đang chờ
+        _close_turn(agent, conv, tool_note=_LEFT_PENDING, reply=None)
+    ctx = _context(db, user, embeddings)
+    user_context = {"age": ctx.user_age, "gender": ctx.user_gender}
+    answer, blocks, alerts, pending = _run(agent, conv, db, turn_input(clean, user_context, page_context), ctx)
+
+    for a in alerts:
+        db.add(Alert(conversation_id=conv.id, user_id=ctx.user_id, rule_id=a["rule_id"], severity=a["severity"],
+                     matched_text=redact(a["matched"])))
+    replied = _save(db, conv, "assistant", answer, blocks=blocks)
+    return TurnOut(messages=[MessageOut.model_validate(asked), MessageOut.model_validate(replied)],
+                   pending_confirmation=pending, remaining_today=remaining_today(db, user=user, guest_id=guest_id))
+
+
+def confirm(db: Session, agent: CompiledStateGraph, conv: Conversation, *, approved: bool, user: User,
+            embeddings: Embeddings) -> TurnOut:
+    """Tiếp tục đồ thị đang chờ xác nhận đặt lịch. Không trừ lượt, không lưu lại cảnh báo."""
+    if _pending(agent, conv) is None:
+        raise ChatError("no_pending")
+    ctx = _context(db, user, embeddings)
+    answer, blocks, _, pending = _run(agent, conv, db, Command(resume={"approved": approved}), ctx)
+    replied = _save(db, conv, "assistant", answer, blocks=blocks)
+    return TurnOut(messages=[MessageOut.model_validate(replied)], pending_confirmation=pending,
+                   remaining_today=remaining_today(db, user=user, guest_id=None))
+
+
+def claim_guest_conversations(db: Session, guest_id: uuid.UUID | None, user_id: int) -> int:
+    """Khách đăng nhập/đăng ký: hội thoại (và cảnh báo) của guest_id chuyển sang tài khoản."""
+    if guest_id is None:
+        return 0
+    claimed = list(db.scalars(
+        update(Conversation).where(Conversation.guest_id == guest_id, Conversation.user_id.is_(None))
+        .values(user_id=user_id, guest_id=None).returning(Conversation.id)
+    ))
+    if claimed:
+        db.execute(update(Alert).where(Alert.conversation_id.in_(claimed), Alert.user_id.is_(None))
+                   .values(user_id=user_id))
+    db.commit()
+    return len(claimed)
+
+
+def history(db: Session, conv: Conversation) -> list[MessageOut]:
+    q = select(ChatMessage).where(ChatMessage.conversation_id == conv.id).order_by(ChatMessage.id)
+    return [MessageOut.model_validate(m) for m in db.scalars(q)]
+
+
+def conversation_out(db: Session, agent: CompiledStateGraph, conv: Conversation, *, user: User | None,
+                     guest_id: uuid.UUID | None) -> ConversationOut:
+    return ConversationOut(id=conv.id, messages=history(db, conv), pending_confirmation=_pending(agent, conv),
+                           remaining_today=remaining_today(db, user=user, guest_id=guest_id))
