@@ -203,8 +203,8 @@ export function ConsultantView() {
             <EmptyState message="Không có lịch hẹn nào khớp bộ lọc." />
           ) : (
             <>
-              {/* điện thoại: mỗi lịch hẹn một thẻ */}
-              <ul className="grid gap-3 md:hidden">
+              {/* dưới xl: mỗi lịch hẹn một thẻ (bảng 8 cột không vừa, cột gói và bệnh viện bị bó) */}
+              <ul className="grid gap-3 md:grid-cols-2 md:gap-4 xl:hidden">
                 {bookings.data.map((b) => (
                   <li key={b.id} className="mf-card space-y-3 p-4">
                     <div className="flex items-start justify-between gap-3">
@@ -230,13 +230,13 @@ export function ConsultantView() {
                   </li>
                 ))}
               </ul>
-              {/* từ md: bảng; relative để chữ sr-only (absolute) không thoát khung cuộn ngang */}
-              <div className="mf-card relative hidden overflow-x-auto md:block">
+              {/* từ xl: bảng; relative để chữ sr-only (absolute) không thoát khung cuộn ngang */}
+              <div className="mf-card relative hidden overflow-x-auto xl:block">
                 <table className="w-full min-w-[960px] border-collapse text-left text-sm">
                   <thead className="bg-surface text-muted-foreground">
                     <tr className="border-b">
                       {["Giờ khám", "Khách", "Gói", "Bệnh viện", "Giá", "Kênh", "Trạng thái", ""].map((h, i) => (
-                        <th key={i} scope="col" className="px-4 py-3 font-medium first:pl-5 last:pr-5">
+                        <th key={i} scope="col" className="px-4 py-3 font-medium whitespace-nowrap first:pl-5 last:pr-5">
                           {h || <span className="sr-only">Thao tác</span>}
                         </th>
                       ))}
