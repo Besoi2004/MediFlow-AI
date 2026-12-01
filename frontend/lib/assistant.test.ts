@@ -2,16 +2,19 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "./api";
 import {
+  ASK_KEY,
   CONV_KEY,
   isKnownBlock,
   loadConversationId,
   markSeen,
   resolveConversation,
+  richText,
   saveConversationId,
   SEEN_KEY,
   shouldAutoOpen,
   slotChoiceMessage,
   SUGGESTIONS,
+  takeAsk,
   urlRequest,
 } from "./assistant";
 
@@ -102,6 +105,40 @@ describe("blocks", () => {
   it("builds slot choice message in VN time", () => {
     expect(slotChoiceMessage("ALP-CB01", { id: 12, start_at: "2026-11-23T00:00:00Z", remaining: 3 }))
       .toBe("Mình chọn khung giờ 07:00 · Thứ Hai, 23/11/2026 (mã khung 12) cho gói [ALP-CB01]");
+  });
+});
+
+describe("richText", () => { // Gemini hay viết markdown: chỉ hiểu chữ đậm, gạch đầu dòng, tiêu đề; không bao giờ ra HTML
+  it("turns **bold** into bold segments", () => {
+    expect(richText("Cho mình biết **độ tuổi** và **giới tính** nhé")).toEqual([
+      { text: "Cho mình biết ", bold: false },
+      { text: "độ tuổi", bold: true },
+      { text: " và ", bold: false },
+      { text: "giới tính", bold: true },
+      { text: " nhé", bold: false },
+    ]);
+  });
+  it("keeps an unmatched ** as text", () => {
+    expect(richText("giá **1.200.000đ")).toEqual([{ text: "giá **1.200.000đ", bold: false }]);
+  });
+  it("turns list markers and headings into plain text", () => {
+    expect(richText("### Gợi ý\n* Gói A\n- Gói B").map((s) => s.text).join("")).toBe("Gợi ý\n• Gói A\n• Gói B");
+  });
+});
+
+describe("takeAsk", () => { // ô "Hỏi trợ lý" ở trang chủ cất câu hỏi vào sessionStorage rồi chuyển trang
+  it("reads the question once", () => {
+    const s = memory();
+    s.setItem(ASK_KEY, "  gói tim mạch ở Đà Nẵng  ");
+    expect(takeAsk(s)).toBe("gói tim mạch ở Đà Nẵng");
+    expect(takeAsk(s)).toBeNull();
+  });
+  it("caps length and never throws", () => {
+    const s = memory();
+    s.setItem(ASK_KEY, "x".repeat(3000));
+    expect(takeAsk(s)).toHaveLength(2000);
+    expect(takeAsk(broken)).toBeNull();
+    expect(takeAsk(null)).toBeNull();
   });
 });
 

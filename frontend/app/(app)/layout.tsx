@@ -1,8 +1,14 @@
 import "../globals.css";
 
+import type { Viewport } from "next";
+
 import { AssistantProvider } from "@/components/assistant/AssistantProvider";
+import { AssistantWidget } from "@/components/assistant/AssistantWidget";
 import { BrandMark } from "@/components/BrandMark";
 import { SiteHeader } from "@/components/SiteHeader";
+
+// Bàn phím điện thoại thu nhỏ trang thay vì che: ô nhập của trợ lý luôn nằm trên bàn phím (Review Focus 4)
+export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 // Trợ lý chỉ có ở trang app: trang chủ nạp bộ kit riêng, không có Tailwind (trang chủ mở trợ lý bằng link sang đây).
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -24,6 +30,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </footer>
       </div>
+      <AssistantWidget />
     </AssistantProvider>
   );
 }

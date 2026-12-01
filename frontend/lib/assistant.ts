@@ -26,9 +26,10 @@ export const SUGGESTIONS = ["Gói nào hợp với tôi?", "So sánh gói tổng
 export type KVStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 // localStorage có thể bị chặn (ẩn danh, chính sách trình duyệt): thử ghi rồi xóa một khóa, lỗi thì không dùng.
-export function safeStorage(): KVStore | null {
+// kind "session": sessionStorage, chỉ sống trong tab này (câu hỏi gửi từ trang chủ).
+export function safeStorage(kind: "local" | "session" = "local"): KVStore | null {
   try {
-    const s = window.localStorage;
+    const s = kind === "session" ? window.sessionStorage : window.localStorage;
     const probe = "mediflow.probe";
     s.setItem(probe, "1");
     s.removeItem(probe);
@@ -97,6 +98,19 @@ export function isKnownBlock(b: { type: string }): b is Block {
   return BLOCK_TYPES.has(b.type);
 }
 
+// Gemini hay viết markdown. Chỉ hiểu chữ đậm (**…**), gạch đầu dòng và tiêu đề; trả về đoạn chữ để render bằng
+// phần tử React (không bao giờ dùng HTML từ chữ của trợ lý).
+export type TextSegment = { text: string; bold: boolean };
+
+export function richText(text: string): TextSegment[] {
+  const plain = text
+    .replace(/^(\s*)#{1,6}\s+/gm, "$1") // "### Gợi ý" → "Gợi ý"
+    .replace(/^(\s*)[*-]\s+/gm, "$1• "); // "* Gói A" → "• Gói A"
+  const parts = plain.split("**");
+  if (parts.length % 2 === 0) parts.splice(-2, 2, `${parts.at(-2)}**${parts.at(-1)}`); // "**" lẻ: giữ nguyên chữ
+  return parts.map((t, i) => ({ text: t, bold: i % 2 === 1 })).filter((s) => s.text !== "");
+}
+
 // Khách bấm một giờ trong khối "slots": gửi lại cho trợ lý kèm mã khung để nó gọi create_booking đúng khung.
 export function slotChoiceMessage(packageCode: string, slot: Slot): string {
   return `Mình chọn khung giờ ${formatDateTimeVN(slot.start_at)} (mã khung ${slot.id}) cho gói [${packageCode}]`;
@@ -114,6 +128,21 @@ export async function resolveConversation(
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) return createConv();
     throw e;
+  }
+}
+
+// Ô "Hỏi trợ lý" ở trang chủ cất câu hỏi vào sessionStorage rồi mở /packages?tro-ly=1: câu hỏi không nằm trên URL
+// (lịch sử, nhật ký máy chủ), và trang lạ không ghi được vào đây. Đọc một lần rồi xóa.
+export const ASK_KEY = "mediflow.assistant_ask";
+export const ASK_PAGE = "/packages?tro-ly=1";
+
+export function takeAsk(s: KVStore | null): string | null {
+  try {
+    const text = s?.getItem(ASK_KEY)?.trim().slice(0, MAX_MESSAGE_LENGTH) || null;
+    s?.removeItem(ASK_KEY);
+    return text;
+  } catch {
+    return null;
   }
 }
 

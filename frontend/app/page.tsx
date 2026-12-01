@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 import { HomeAccountLink } from "@/components/home/HomeAccountLink";
+import { HomeAskAssistant, HomeAssistantLauncher } from "@/components/home/HomeAssistant";
 import { KitScripts } from "@/components/home/KitScripts";
 
 /*
@@ -172,6 +173,7 @@ export default function Home() {
                   </a>
                 </div>
                 <p className="hero__proof">Khám từ 07:00 đến 10:00, Thứ Hai đến Thứ Bảy.</p>
+                <HomeAskAssistant />
               </div>
               <div
                 className="hero__art span-6 start-7"
@@ -842,6 +844,7 @@ export default function Home() {
         </div>
       </footer>
 
+      <HomeAssistantLauncher />
       <KitScripts />
     </>
   );

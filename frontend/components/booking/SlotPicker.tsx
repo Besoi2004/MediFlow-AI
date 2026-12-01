@@ -10,11 +10,13 @@ export function SlotPicker({
   slots,
   selectedId,
   disabled,
+  compact,
   onSelect,
 }: {
   slots: Slot[];
   selectedId?: number;
   disabled?: boolean;
+  compact?: boolean; // khung chat của trợ lý: panel hẹp nên luôn 2 cột, ngày nằm trên giờ
   onSelect(slot: Slot): void;
 }) {
   const days = groupSlotsByDay(slots);
@@ -22,14 +24,14 @@ export function SlotPicker({
   return (
     <div className="divide-y">
       {days.map(({ day, slots: daySlots }) => (
-        <fieldset key={day} className="py-5 first:pt-0 last:pb-0" disabled={disabled}>
+        <fieldset key={day} className={cn("first:pt-0 last:pb-0", compact ? "py-3" : "py-5")} disabled={disabled}>
           <legend className="sr-only">{formatDayVN(day)}</legend>
-          <div className="grid gap-3 xl:grid-cols-[13rem_minmax(0,1fr)] xl:items-center xl:gap-5">
+          <div className={cn("grid gap-3", !compact && "xl:grid-cols-[13rem_minmax(0,1fr)] xl:items-center xl:gap-5")}>
             <p aria-hidden="true" className="flex items-center gap-2 text-sm font-semibold text-ink">
               <CalendarDays className="size-4 shrink-0 text-brand" />
               {formatDayVN(day)}
             </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className={cn("grid grid-cols-2 gap-2", !compact && "sm:grid-cols-4")}>
               {daySlots.map((s) => {
                 const on = s.id === selectedId;
                 const few = s.remaining <= 2;
