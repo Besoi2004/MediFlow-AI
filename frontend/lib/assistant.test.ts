@@ -3,8 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "./api";
 import {
   ASK_KEY,
+  type ChatAction,
+  chatReducer,
   CONV_KEY,
+  EMPTY_CHAT,
   isKnownBlock,
+  isLinkClick,
   loadConversationId,
   makePageContext,
   markSeen,
@@ -106,6 +110,49 @@ describe("blocks", () => {
   it("builds slot choice message in VN time", () => {
     expect(slotChoiceMessage("ALP-CB01", { id: 12, start_at: "2026-11-23T00:00:00Z", remaining: 3 }))
       .toBe("Mình chọn khung giờ 07:00 · Thứ Hai, 23/11/2026 (mã khung 12) cho gói [ALP-CB01]");
+  });
+});
+
+describe("chatReducer", () => { // dữ liệu chat của AssistantProvider
+  const msg = (role: "user" | "assistant", text: string) => ({ role, text, blocks: [], created_at: "2026-12-01T00:00:00Z" });
+  const conv = (id: string, messages = [] as ReturnType<typeof msg>[]) =>
+    ({ id, messages, pending_confirmation: null, remaining_today: 9 });
+  const run = (...actions: ChatAction[]) => actions.reduce(chatReducer, EMPTY_CHAT);
+
+  it("keeps the customer's message while the conversation loads", () => { // review: tin đầu biến mất khi chờ trả lời
+    const shown = msg("user", "Gói nào hợp với tôi?");
+    expect(run({ type: "sending", message: shown }, { type: "loaded", conv: conv("a") }).messages).toEqual([shown]);
+    const old = msg("assistant", "Chào bạn");
+    expect(run({ type: "sending", message: shown }, { type: "loaded", conv: conv("a", [old]) }).messages).toEqual([old, shown]);
+  });
+  it("keeps the message across the 404 retry (forget then load a new conversation)", () => {
+    const shown = msg("user", "xin chào");
+    const s = run({ type: "loaded", conv: conv("a", [msg("assistant", "cũ")]) }, { type: "sending", message: shown },
+      { type: "forget" }, { type: "loaded", conv: conv("b") });
+    expect(s.messages).toEqual([shown]);
+  });
+  it("replaces the shown message with the redacted one from the turn", () => {
+    const shown = msg("user", "sđt 0901234567");
+    const turn = { messages: [msg("user", "sđt [SĐT]"), msg("assistant", "ok")], pending_confirmation: null, remaining_today: 8 };
+    const s = run({ type: "loaded", conv: conv("a") }, { type: "sending", message: shown }, { type: "sent", turn });
+    expect(s.messages.map((m) => m.text)).toEqual(["sđt [SĐT]", "ok"]);
+    expect(s.remaining).toBe(8);
+    expect(run({ type: "sending", message: shown }, { type: "send_failed" }).messages).toEqual([]);
+  });
+  it("clears everything when the account changes", () => { // review: đăng xuất vẫn thấy hội thoại của người trước
+    const s = run({ type: "loaded", conv: { ...conv("a", [msg("assistant", "lịch của bạn")]), pending_confirmation: null } },
+      { type: "sending", message: msg("user", "đang gửi") }, { type: "clear" });
+    expect(s).toEqual(EMPTY_CHAT);
+  });
+});
+
+describe("isLinkClick", () => { // điện thoại: bấm link trong khung chat toàn màn hình thì đóng khung để thấy trang mới
+  const el = (link: boolean) => ({ closest: (sel: string) => (sel === "a[href]" && link ? {} : null) });
+  it("detects clicks on or inside links", () => {
+    expect(isLinkClick(el(true) as unknown as EventTarget)).toBe(true);
+    expect(isLinkClick(el(false) as unknown as EventTarget)).toBe(false);
+    expect(isLinkClick(null)).toBe(false);
+    expect(isLinkClick({} as EventTarget)).toBe(false); // không phải phần tử (vd. text node)
   });
 });
 

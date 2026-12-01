@@ -72,7 +72,7 @@ def _page(page_context: dict | None) -> str | None:
     # Trang đang xem thắng lịch sử chat: khách vừa nói về gói khác rồi chuyển trang thì "gói này" là gói trên trang.
     if page == "package" and code:
         return (f"Người dùng đang xem trang gói [{code}]. \"Gói này\" luôn là gói [{code}], kể cả khi trước đó đã nói "
-                f"về gói khác; tra cứu gói [{code}] trước khi trả lời.")
+                f"về gói khác. Khi khách hỏi về \"gói này\" mà chưa có thông tin gói [{code}] từ công cụ thì tra cứu nó.")
     if page == "hospital" and code:
         return (f"Người dùng đang xem trang bệnh viện mã {code}. \"Bệnh viện này\" luôn là bệnh viện mã {code}, kể cả "
                 "khi trước đó đã nói về bệnh viện khác.")

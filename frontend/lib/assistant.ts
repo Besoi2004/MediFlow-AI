@@ -2,14 +2,17 @@
 import {
   ApiError,
   type Booking,
+  type ChatMessage,
   type ChecklistItem,
   type CompareData,
   type Conversation,
   type Hospital,
   type PageContext,
+  type PendingBooking,
   type PackageDetail,
   type PackageSummary,
   type Slot,
+  type Turn,
 } from "./api";
 import { formatDateTimeVN } from "./format";
 
@@ -97,6 +100,60 @@ const BLOCK_TYPES = new Set<string>([
 
 export function isKnownBlock(b: { type: string }): b is Block {
   return BLOCK_TYPES.has(b.type);
+}
+
+// Dữ liệu chat của AssistantProvider. optimistic: tin khách vừa gõ, hiện ngay trong lúc chờ trả lời; mọi lần tải lại
+// hội thoại (tạo mới, 404 rồi tạo lại) đều giữ nó ở cuối, tới khi lượt trả về bản đã che thông tin cá nhân.
+export type ChatState = {
+  conversation: Conversation | null;
+  messages: ChatMessage[];
+  pending: PendingBooking | null;
+  remaining: number | null;
+  optimistic: ChatMessage | null;
+};
+
+export type ChatAction =
+  | { type: "loaded"; conv: Conversation }
+  | { type: "forget" } // bỏ hội thoại hiện tại (tạo mới, hoặc 404 rồi gửi lại), giữ tin đang gửi
+  | { type: "clear" } // đổi tài khoản: xóa sạch, không để lại gì của người trước
+  | { type: "sending"; message: ChatMessage }
+  | { type: "sent"; turn: Turn }
+  | { type: "send_failed" }
+  | { type: "confirmed"; turn: Turn }
+  | { type: "no_pending" };
+
+export const EMPTY_CHAT: ChatState = { conversation: null, messages: [], pending: null, remaining: null, optimistic: null };
+
+const withOptimistic = (messages: ChatMessage[], s: ChatState) => (s.optimistic ? [...messages, s.optimistic] : messages);
+
+export function chatReducer(s: ChatState, a: ChatAction): ChatState {
+  switch (a.type) {
+    case "loaded":
+      return { ...s, conversation: a.conv, messages: withOptimistic(a.conv.messages, s), pending: a.conv.pending_confirmation,
+        remaining: a.conv.remaining_today };
+    case "forget":
+      return { ...EMPTY_CHAT, optimistic: s.optimistic, messages: withOptimistic([], s) };
+    case "clear":
+      return EMPTY_CHAT;
+    case "sending":
+      return { ...s, optimistic: a.message, messages: [...s.messages, a.message] };
+    case "sent":
+      return { ...s, optimistic: null, messages: [...s.messages.filter((m) => m !== s.optimistic), ...a.turn.messages],
+        pending: a.turn.pending_confirmation, remaining: a.turn.remaining_today };
+    case "send_failed":
+      return { ...s, optimistic: null, messages: s.messages.filter((m) => m !== s.optimistic) };
+    case "confirmed":
+      return { ...s, messages: [...s.messages, ...a.turn.messages], pending: a.turn.pending_confirmation,
+        remaining: a.turn.remaining_today };
+    case "no_pending":
+      return { ...s, pending: null };
+  }
+}
+
+// Cú bấm rơi vào (hoặc bên trong) một link: trên điện thoại khung chat phủ cả màn hình, phải đóng để thấy trang mới.
+export function isLinkClick(target: EventTarget | null): boolean {
+  const el = target as { closest?: (selector: string) => unknown } | null;
+  return typeof el?.closest === "function" && el.closest("a[href]") !== null;
 }
 
 // Ngữ cảnh trang gửi kèm tin nhắn. Mã lấy từ URL nên phải đúng định dạng mã (backend trả 422 với mã lạ, vì ngữ cảnh

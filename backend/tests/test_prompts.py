@@ -57,6 +57,13 @@ def test_page_context_wins_over_earlier_packages():
     assert "kể cả khi trước đó đã nói về bệnh viện khác" in prompt(page_context={"page": "hospital", "code": "GAM"})
 
 
+def test_page_context_looks_up_only_when_asked():
+    # review: câu "tra cứu gói trước khi trả lời" không điều kiện thêm một vòng tool cho mọi tin trên trang gói (tốn quota)
+    p = prompt(page_context={"page": "package", "code": "ALP-TQNAM"})
+    assert 'Khi khách hỏi về "gói này"' in p
+    assert "tra cứu gói [ALP-TQNAM] trước khi trả lời" not in p
+
+
 def test_page_context():
     assert "[ALP-TQNAM]" in prompt(page_context={"page": "package", "code": "ALP-TQNAM"})
     assert "[ALP-CB01], [GAM-CB01]" in prompt(page_context={"page": "compare", "codes": ["ALP-CB01", "GAM-CB01"]})

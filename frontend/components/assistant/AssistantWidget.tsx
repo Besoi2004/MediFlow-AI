@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import {
   AUTO_OPEN_DELAY_MS,
+  isLinkClick,
   markSeen,
   MAX_MESSAGE_LENGTH,
   MOBILE_QUERY,
@@ -126,7 +127,10 @@ export function AssistantWidget() {
           <SheetContent side="bottom" showCloseButton={false} className="gap-0 rounded-none border-t-0 p-0 data-[side=bottom]:h-dvh">
             <SheetTitle className="sr-only">Trợ lý MediFlow</SheetTitle>
             <SheetDescription className="sr-only">Trò chuyện với trợ lý để chọn và đặt gói khám</SheetDescription>
-            {panel}
+            {/* khung phủ cả màn hình: bấm link (thẻ gói, bệnh viện, so sánh) thì đóng khung để thấy trang vừa mở */}
+            <div className="flex min-h-0 flex-1 flex-col" onClickCapture={(e) => isLinkClick(e.target) && close()}>
+              {panel}
+            </div>
           </SheetContent>
         </Sheet>
       ) : (
