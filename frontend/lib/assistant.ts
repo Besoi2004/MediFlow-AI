@@ -1,0 +1,129 @@
+// Logic của trợ lý không phụ thuộc React, test được bằng Vitest.
+import {
+  ApiError,
+  type Booking,
+  type ChecklistItem,
+  type CompareData,
+  type Conversation,
+  type Hospital,
+  type PackageDetail,
+  type PackageSummary,
+  type Slot,
+} from "./api";
+import { formatDateTimeVN } from "./format";
+
+export const SEEN_KEY = "mediflow.assistant_seen";
+export const CONV_KEY = "mediflow.conversation_id";
+export const AUTO_OPEN_DELAY_MS = 2000;
+export const MOBILE_QUERY = "(max-width: 639px)";
+export const MAX_MESSAGE_LENGTH = 2000; // khớp MessageIn của backend
+
+// Viết sẵn, không gọi API (spec mục 10).
+export const WELCOME =
+  "Xin chào! Mình là trợ lý MediFlow. Mình giúp bạn chọn gói khám hợp tuổi và nhu cầu, so sánh gói, đặt lịch và hướng dẫn chuẩn bị trước khám.";
+export const SUGGESTIONS = ["Gói nào hợp với tôi?", "So sánh gói tổng quát", "Cần chuẩn bị gì trước khám?"];
+
+export type KVStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+// localStorage có thể bị chặn (ẩn danh, chính sách trình duyệt): thử ghi rồi xóa một khóa, lỗi thì không dùng.
+export function safeStorage(): KVStore | null {
+  try {
+    const s = window.localStorage;
+    const probe = "mediflow.probe";
+    s.setItem(probe, "1");
+    s.removeItem(probe);
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+// Không đọc được thì coi như đã thấy: không tự mở (Review Focus 1).
+export function shouldAutoOpen(s: KVStore | null): boolean {
+  if (!s) return false;
+  try {
+    return s.getItem(SEEN_KEY) !== "1";
+  } catch {
+    return false;
+  }
+}
+
+export function markSeen(s: KVStore | null): void {
+  try {
+    s?.setItem(SEEN_KEY, "1");
+  } catch {
+    // bị chặn: lần sau không đọc được nên cũng không tự mở
+  }
+}
+
+export function loadConversationId(s: KVStore | null): string | null {
+  try {
+    return s?.getItem(CONV_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveConversationId(s: KVStore | null, id: string | null): void {
+  try {
+    if (id) s?.setItem(CONV_KEY, id);
+    else s?.removeItem(CONV_KEY);
+  } catch {
+    // bị chặn: hội thoại chỉ sống đến khi tải lại trang
+  }
+}
+
+// Khối giao diện trong tin của trợ lý: artifact của các tool (backend app/agent/tools.py) và khối code tự gắn.
+export type Block =
+  | { type: "packages"; packages: PackageSummary[] }
+  | { type: "hospitals"; hospitals: Hospital[] }
+  | { type: "package_details"; packages: PackageDetail[] }
+  | { type: "compare"; data: CompareData }
+  | { type: "slots"; package_code: string; slots: Slot[] }
+  | { type: "checklist"; package_code: string; items: ChecklistItem[] }
+  | { type: "sources"; items: { source: string; title: string }[] }
+  | { type: "booked"; booking: Booking }
+  | { type: "error"; message: string }
+  | { type: "urgent"; message: string }
+  | { type: "see_doctor"; message: string }
+  | { type: "disclaimer"; text: string };
+
+const BLOCK_TYPES = new Set<string>([
+  "packages", "hospitals", "package_details", "compare", "slots", "checklist", "sources", "booked", "error", "urgent",
+  "see_doctor", "disclaimer",
+]);
+
+export function isKnownBlock(b: { type: string }): b is Block {
+  return BLOCK_TYPES.has(b.type);
+}
+
+// Khách bấm một giờ trong khối "slots": gửi lại cho trợ lý kèm mã khung để nó gọi create_booking đúng khung.
+export function slotChoiceMessage(packageCode: string, slot: Slot): string {
+  return `Mình chọn khung giờ ${formatDateTimeVN(slot.start_at)} (mã khung ${slot.id}) cho gói [${packageCode}]`;
+}
+
+// Hội thoại đã lưu không còn (404: của người khác, hoặc DB vừa reset) thì âm thầm tạo mới (Review Focus 2).
+export async function resolveConversation(
+  savedId: string | null,
+  fetchConv: (id: string) => Promise<Conversation>,
+  createConv: () => Promise<Conversation>,
+): Promise<Conversation> {
+  if (!savedId) return createConv();
+  try {
+    return await fetchConv(savedId);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return createConv();
+    throw e;
+  }
+}
+
+// Trang chủ (bộ kit, không có khung chat) mở trợ lý bằng link /packages?tro-ly=1&hoi=...
+// Chỉ tự gửi câu gợi ý viết sẵn; câu khác chỉ điền sẵn, để link từ trang lạ không gửi được tin thay khách.
+export type UrlRequest = { open: true; send?: string; prefill?: string };
+
+export function urlRequest(params: URLSearchParams): UrlRequest | null {
+  if (params.get("tro-ly") !== "1") return null;
+  const text = (params.get("hoi") ?? "").trim().slice(0, MAX_MESSAGE_LENGTH);
+  if (!text) return { open: true };
+  return SUGGESTIONS.includes(text) ? { open: true, send: text } : { open: true, prefill: text };
+}

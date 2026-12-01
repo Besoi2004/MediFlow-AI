@@ -1,3 +1,5 @@
+import type { Block } from "./assistant";
+
 // Mọi request tới backend đi qua api(): /api/* được Next rewrites sang FastAPI, cùng origin nên cookie đi kèm.
 
 export class ApiError extends Error {
@@ -104,3 +106,41 @@ export type Booking = {
 export type ConsultantBooking = Booking & { customer_name: string; customer_phone: string | null; customer_email: string };
 
 export type ChecklistItem = { text: string; items: string[] };
+
+// ---- Trợ lý AI (backend Kế hoạch 4: app/schemas.py MessageOut, TurnOut, ConversationOut, AlertOut) ----
+
+export type PageContext = {
+  page: "home" | "hospitals" | "hospital" | "packages" | "package" | "compare" | "bookings" | "other";
+  code?: string;
+  codes?: string[];
+};
+
+export type ChatMessage = { role: "user" | "assistant"; text: string; blocks: Block[]; created_at: string };
+
+// Thẻ xác nhận đặt lịch: payload interrupt() của tool create_booking, mọi giá trị lấy từ DB.
+export type PendingBooking = {
+  type: "confirm_booking";
+  package_code: string;
+  package_name: string;
+  hospital_name: string;
+  slot_id: number;
+  start_at: string;
+  price_vnd: number;
+  login_required: boolean;
+};
+
+export type Turn = { messages: ChatMessage[]; pending_confirmation: PendingBooking | null; remaining_today: number };
+
+export type Conversation = Turn & { id: string };
+
+export type AlertItem = {
+  id: number;
+  created_at: string;
+  severity: "emergency" | "see_doctor";
+  rule_id: string;
+  matched_text: string;
+  status: "open" | "resolved";
+  conversation_id: string;
+  customer_name: string | null;
+  customer_phone: string | null;
+};
