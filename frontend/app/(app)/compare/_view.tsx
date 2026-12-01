@@ -5,7 +5,9 @@ import { useSearchParams } from "next/navigation";
 
 import { CompareTable } from "@/components/catalog/CompareTable";
 import { Disclaimer } from "@/components/Disclaimer";
-import { ErrorState, PageSkeleton } from "@/components/PageState";
+import { PageHeader } from "@/components/PageHeader";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/PageState";
+import { buttonVariants } from "@/components/ui/button";
 import type { CompareData } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 
@@ -13,16 +15,24 @@ export function CompareView() {
   const codes = useSearchParams().get("codes");
   const { data, error, retry } = useApi<CompareData>(codes ? `/packages/compare?codes=${encodeURIComponent(codes)}` : null);
   const back = (
-    <Link href="/packages" className="font-medium underline underline-offset-4">
+    <Link href="/packages" className="mf-link">
       Về trang Gói khám
     </Link>
   );
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-heading text-3xl font-medium tracking-tight">So sánh gói khám</h1>
+    <div className="space-y-8">
+      <PageHeader
+        crumbs={[{ href: "/packages", label: "Gói khám" }]}
+        title="So sánh gói khám"
+        description="Mỗi hàng là một hạng mục, mỗi cột là một gói. Dấu tích là gói có hạng mục đó."
+      />
       {!codes ? (
-        <p className="text-base">Chọn 2–3 gói ở trang Gói khám để so sánh. {back}</p>
+        <EmptyState message="Chọn 2–3 gói ở trang Gói khám để so sánh.">
+          <Link href="/packages" className={buttonVariants()}>
+            Về trang Gói khám
+          </Link>
+        </EmptyState>
       ) : error ? (
         <div className="space-y-3">
           {/* 400 (số gói sai), 404 (mã gói sai): không thử lại được, chỉ quay về chọn gói */}
@@ -32,10 +42,10 @@ export function CompareView() {
       ) : !data ? (
         <PageSkeleton />
       ) : (
-        <>
+        <div className="space-y-4">
           <CompareTable data={data} />
           <Disclaimer />
-        </>
+        </div>
       )}
     </div>
   );

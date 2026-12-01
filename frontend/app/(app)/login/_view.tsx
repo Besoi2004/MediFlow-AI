@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { Field, invalid, useFinishAuth } from "@/components/auth/AuthForm";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, ApiError, type User } from "@/lib/api";
@@ -54,10 +55,21 @@ export function LoginView() {
   }
 
   const query = next ? `?next=${encodeURIComponent(next)}` : "";
+  const footer = (
+    <>
+      Chưa có tài khoản?{" "}
+      <Link href={`/register${query}`} className="mf-link">
+        Đăng ký
+      </Link>
+    </>
+  );
   return (
-    <div className="mx-auto max-w-md py-6">
-      <h1 className="font-heading text-3xl font-medium tracking-tight">Đăng nhập</h1>
-      <form ref={formRef} onSubmit={onSubmit} noValidate className="mt-6 grid gap-4 rounded-2xl border bg-card p-6">
+    <AuthShell
+      title="Đăng nhập"
+      description="Đăng nhập để đặt lịch khám và xem lịch hẹn của bạn."
+      footer={footer}
+    >
+      <form ref={formRef} onSubmit={onSubmit} noValidate className="grid gap-5">
         <Field id="email" label="Email" error={fieldErrors.email}>
           <Input id="email" name="email" type="email" autoComplete="email" required {...invalid("email", fieldErrors.email)} />
         </Field>
@@ -65,20 +77,14 @@ export function LoginView() {
           <Input id="password" name="password" type="password" autoComplete="current-password" required {...invalid("password", fieldErrors.password)} />
         </Field>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-destructive">
             {error}
           </p>
         )}
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" size="lg" className="mt-1 w-full" disabled={pending}>
           {pending ? "Đang đăng nhập…" : "Đăng nhập"}
         </Button>
       </form>
-      <p className="mt-4 text-base">
-        Chưa có tài khoản?{" "}
-        <Link href={`/register${query}`} className="font-medium underline underline-offset-4">
-          Đăng ký
-        </Link>
-      </p>
-    </div>
+    </AuthShell>
   );
 }

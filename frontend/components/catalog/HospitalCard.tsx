@@ -1,17 +1,48 @@
+import { ArrowRight, Building2, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 
+import { Badge } from "@/components/ui/badge";
 import type { Hospital } from "@/lib/api";
 
 export function HospitalCard({ hospital }: { hospital: Hospital }) {
   return (
     <Link
       href={`/hospitals/${hospital.code}`}
-      className="flex flex-col gap-2 rounded-2xl border bg-card p-5 transition hover:-translate-y-0.5 hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="group mf-card flex flex-col gap-5 p-6 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-lift focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
     >
-      <p className="text-sm text-muted-foreground">{hospital.city}</p>
-      <h3 className="font-heading text-lg leading-snug font-medium">{hospital.name}</h3>
-      <p className="text-base">{hospital.description}</p>
-      <p className="mt-auto pt-2 text-sm font-medium underline underline-offset-4">Xem các gói khám</p>
+      <div className="flex items-start justify-between gap-3">
+        <span className="mf-icon size-12 rounded-2xl [&_svg]:size-6">
+          <Building2 aria-hidden="true" />
+        </span>
+        <Badge variant="outline">
+          <MapPin aria-hidden="true" />
+          {hospital.city}
+        </Badge>
+      </div>
+      <div className="space-y-2">
+        <h3 className="text-lg leading-snug font-semibold text-ink">{hospital.name}</h3>
+        <p className="text-base text-muted-foreground">{hospital.description}</p>
+      </div>
+      <dl className="grid gap-2 border-t pt-4 text-sm text-muted-foreground">
+        <div>
+          <dt className="sr-only">Địa chỉ</dt>
+          <dd className="flex items-start gap-2">
+            <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            {hospital.address}
+          </dd>
+        </div>
+        <div>
+          <dt className="sr-only">Điện thoại</dt>
+          <dd className="flex items-center gap-2 tabular-nums">
+            <Phone aria-hidden="true" className="size-4 shrink-0" />
+            {hospital.phone}
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-auto flex items-center gap-1.5 text-sm font-semibold text-action">
+        Xem các gói khám
+        <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
+      </p>
     </Link>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
+import { Bot, CalendarCheck, CalendarDays, CalendarX, Globe } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { invalid } from "@/components/auth/AuthForm";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/PageState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +18,7 @@ import { api, ApiError, type ConsultantBooking, type Hospital } from "@/lib/api"
 import { formatDateTimeVN, formatVnd } from "@/lib/format";
 import { consultantAccess, loginHref } from "@/lib/nav";
 import { useApi } from "@/lib/useApi";
+import { cn } from "@/lib/utils";
 
 const STATUS_ITEMS = { all: "Tất cả", booked: "Đã đặt", cancelled: "Đã hủy" };
 
@@ -75,16 +78,69 @@ export function ConsultantView() {
   // 422 khi ngày lọc quá xa: lỗi hiện ngay dưới ô ngày, bảng không hiện dữ liệu của bộ lọc cũ
   const dateError = e?.status === 422 ? e.fieldErrors.date : undefined;
 
+  const list = bookings.data ?? [];
+  const stats = [
+    { label: "Lịch hẹn", value: list.length, icon: <CalendarDays aria-hidden="true" />, tone: "" },
+    { label: "Đã đặt", value: list.filter((b) => b.status === "booked").length, icon: <CalendarCheck aria-hidden="true" />, tone: "mf-icon--teal" },
+    { label: "Đã hủy", value: list.filter((b) => b.status === "cancelled").length, icon: <CalendarX aria-hidden="true" />, tone: "bg-muted text-muted-foreground" },
+    { label: "Đặt qua trợ lý", value: list.filter((b) => b.channel === "assistant").length, icon: <Bot aria-hidden="true" />, tone: "" },
+  ];
+  const cancelButton = (b: ConsultantBooking) =>
+    b.status === "booked" && (
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          setCancelError(null);
+          setTarget(b);
+        }}
+      >
+        Hủy
+      </Button>
+    );
+  const statusBadge = (b: ConsultantBooking) => (
+    <Badge variant={b.status === "cancelled" ? "outline" : "success"}>{b.status === "cancelled" ? "Đã hủy" : "Đã đặt"}</Badge>
+  );
+  const channelBadge = (b: ConsultantBooking) =>
+    b.channel === "assistant" ? (
+      <Badge>
+        <Bot aria-hidden="true" />
+        Trợ lý
+      </Badge>
+    ) : (
+      <Badge variant="secondary">
+        <Globe aria-hidden="true" />
+        Web
+      </Badge>
+    );
+
   return (
-    <div className="space-y-6">
-      <h1 className="font-heading text-3xl font-medium tracking-tight">Tư vấn viên</h1>
+    <div className="space-y-8">
+      <PageHeader title="Tư vấn viên" description="Xem, lọc và hủy lịch hẹn của khách ở các bệnh viện mô phỏng." />
+
+      {/* số liệu theo bộ lọc đang chọn */}
+      <section aria-label="Số liệu theo bộ lọc" className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+        {stats.map((st) => (
+          <div key={st.label} className="mf-card flex items-center gap-4 p-5">
+            <span className={cn("mf-icon size-11", st.tone)}>{st.icon}</span>
+            <dl className="min-w-0">
+              <dt className="text-sm text-muted-foreground">{st.label}</dt>
+              <dd className="text-2xl font-semibold tracking-tight text-ink tabular-nums">{bookings.data ? st.value : "–"}</dd>
+            </dl>
+          </div>
+        ))}
+      </section>
+
       {/* Kế hoạch 5 thêm tab "Cảnh báo cờ đỏ" */}
       <Tabs defaultValue="bookings">
         <TabsList>
-          <TabsTrigger value="bookings">Lịch hẹn</TabsTrigger>
+          <TabsTrigger value="bookings">
+            <CalendarDays aria-hidden="true" />
+            Lịch hẹn
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="bookings" className="space-y-4 pt-4">
-          <div className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-3">
+          <div className="mf-card grid gap-4 p-5 sm:grid-cols-3">
             <div className="grid gap-1.5">
               <label htmlFor="c-hospital" className="text-sm font-medium">
                 Bệnh viện
@@ -146,53 +202,67 @@ export function ConsultantView() {
           ) : bookings.data.length === 0 ? (
             <EmptyState message="Không có lịch hẹn nào khớp bộ lọc." />
           ) : (
-            // relative: chữ sr-only (absolute) không thoát khung cuộn ngang
-            <div className="relative overflow-x-auto rounded-2xl border bg-card">
-              <table className="w-full min-w-[960px] border-collapse text-left text-sm">
-                <thead className="text-muted-foreground">
-                  <tr className="border-b">
-                    {["Giờ khám", "Khách", "Gói", "Bệnh viện", "Giá", "Kênh", "Trạng thái", ""].map((h, i) => (
-                      <th key={i} scope="col" className="p-3 font-medium">
-                        {h || <span className="sr-only">Thao tác</span>}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {bookings.data.map((b) => (
-                    <tr key={b.id} className="border-b align-top last:border-0">
-                      <td className="p-3 whitespace-nowrap tabular-nums">{formatDateTimeVN(b.start_at)}</td>
-                      <td className="p-3">
-                        <span className="block font-medium">{b.customer_name}</span>
-                        <span className="block text-muted-foreground">{b.customer_phone ?? "Chưa có SĐT"}</span>
-                        <span className="block text-muted-foreground">{b.customer_email}</span>
-                      </td>
-                      <td className="p-3">{b.package_name}</td>
-                      <td className="p-3">{b.hospital_name}</td>
-                      <td className="p-3 whitespace-nowrap tabular-nums">{formatVnd(b.price_snapshot_vnd)}</td>
-                      <td className="p-3">{b.channel === "assistant" ? "Trợ lý" : "Web"}</td>
-                      <td className="p-3">
-                        <Badge variant={b.status === "cancelled" ? "outline" : "secondary"}>{b.status === "cancelled" ? "Đã hủy" : "Đã đặt"}</Badge>
-                      </td>
-                      <td className="p-3">
-                        {b.status === "booked" && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setCancelError(null);
-                              setTarget(b);
-                            }}
-                          >
-                            Hủy
-                          </Button>
-                        )}
-                      </td>
+            <>
+              {/* điện thoại: mỗi lịch hẹn một thẻ */}
+              <ul className="grid gap-3 md:hidden">
+                {bookings.data.map((b) => (
+                  <li key={b.id} className="mf-card space-y-3 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-ink">{b.customer_name}</span>
+                        <span className="block text-sm text-muted-foreground">{b.customer_phone ?? "Chưa có SĐT"}</span>
+                        <span className="block truncate text-sm text-muted-foreground">{b.customer_email}</span>
+                      </span>
+                      {statusBadge(b)}
+                    </div>
+                    <div className="space-y-1 rounded-xl bg-surface p-3 text-sm">
+                      <p className="font-medium text-ink tabular-nums">{formatDateTimeVN(b.start_at)}</p>
+                      <p>{b.package_name}</p>
+                      <p className="text-muted-foreground">{b.hospital_name}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex items-center gap-2">
+                        <span className="font-semibold text-ink tabular-nums">{formatVnd(b.price_snapshot_vnd)}</span>
+                        {channelBadge(b)}
+                      </span>
+                      {cancelButton(b)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {/* từ md: bảng; relative để chữ sr-only (absolute) không thoát khung cuộn ngang */}
+              <div className="mf-card relative hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+                  <thead className="bg-surface text-muted-foreground">
+                    <tr className="border-b">
+                      {["Giờ khám", "Khách", "Gói", "Bệnh viện", "Giá", "Kênh", "Trạng thái", ""].map((h, i) => (
+                        <th key={i} scope="col" className="px-4 py-3 font-medium first:pl-5 last:pr-5">
+                          {h || <span className="sr-only">Thao tác</span>}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {bookings.data.map((b) => (
+                      <tr key={b.id} className="border-b align-top transition-colors last:border-0 hover:bg-surface/70">
+                        <td className="py-3.5 pr-4 pl-5 font-medium whitespace-nowrap text-ink tabular-nums">{formatDateTimeVN(b.start_at)}</td>
+                        <td className="px-4 py-3.5">
+                          <span className="block font-medium text-ink">{b.customer_name}</span>
+                          <span className="block text-muted-foreground">{b.customer_phone ?? "Chưa có SĐT"}</span>
+                          <span className="block text-muted-foreground">{b.customer_email}</span>
+                        </td>
+                        <td className="px-4 py-3.5">{b.package_name}</td>
+                        <td className="px-4 py-3.5">{b.hospital_name}</td>
+                        <td className="px-4 py-3.5 font-medium whitespace-nowrap text-ink tabular-nums">{formatVnd(b.price_snapshot_vnd)}</td>
+                        <td className="px-4 py-3.5">{channelBadge(b)}</td>
+                        <td className="px-4 py-3.5">{statusBadge(b)}</td>
+                        <td className="py-2.5 pr-5 pl-4 text-right">{cancelButton(b)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </TabsContent>
       </Tabs>

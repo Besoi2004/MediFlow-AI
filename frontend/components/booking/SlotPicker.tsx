@@ -1,3 +1,5 @@
+import { CalendarDays } from "lucide-react";
+
 import { EmptyState } from "@/components/PageState";
 import type { Slot } from "@/lib/api";
 import { formatDateTimeVN, formatDayVN, groupSlotsByDay } from "@/lib/format";
@@ -18,30 +20,40 @@ export function SlotPicker({
   const days = groupSlotsByDay(slots);
   if (days.length === 0) return <EmptyState message="Chưa có khung giờ còn chỗ trong 14 ngày tới." />;
   return (
-    <div className="space-y-5">
+    <div className="divide-y">
       {days.map(({ day, slots: daySlots }) => (
-        <fieldset key={day} className="space-y-2" disabled={disabled}>
-          <legend className="text-sm font-medium">{formatDayVN(day)}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {daySlots.map((s) => {
-              const on = s.id === selectedId;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => onSelect(s)}
-                  className={cn(
-                    "flex min-h-14 flex-col items-start justify-center rounded-xl border bg-card px-4 py-2 text-left transition hover:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
-                    on && "border-primary bg-primary text-primary-foreground hover:border-primary",
-                  )}
-                >
-                  {/* "07:00 · Thứ Hai, ..." → chỉ lấy giờ */}
-                  <span className="font-medium tabular-nums">{formatDateTimeVN(s.start_at).slice(0, 5)}</span>
-                  <span className={cn("text-sm", on ? "text-primary-foreground/80" : "text-muted-foreground")}>còn {s.remaining} chỗ</span>
-                </button>
-              );
-            })}
+        <fieldset key={day} className="py-5 first:pt-0 last:pb-0" disabled={disabled}>
+          <legend className="sr-only">{formatDayVN(day)}</legend>
+          <div className="grid gap-3 xl:grid-cols-[13rem_minmax(0,1fr)] xl:items-center xl:gap-6">
+            <p aria-hidden="true" className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <CalendarDays className="size-4 shrink-0 text-brand" />
+              {formatDayVN(day)}
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {daySlots.map((s) => {
+                const on = s.id === selectedId;
+                const few = s.remaining <= 2;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => onSelect(s)}
+                    className={cn(
+                      "flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-xl border border-line-strong bg-card px-4 py-2 text-left transition-[background-color,border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-brand hover:shadow-card focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none active:translate-y-0 disabled:pointer-events-none disabled:opacity-50",
+                      on && "border-action bg-action text-white shadow-card hover:border-action",
+                    )}
+                  >
+                    {/* "07:00 · Thứ Hai, ..." → chỉ lấy giờ */}
+                    <span className="text-base font-semibold tabular-nums">{formatDateTimeVN(s.start_at).slice(0, 5)}</span>
+                    <span className={cn("flex items-center gap-1.5 text-sm whitespace-nowrap", on ? "text-white/85" : "text-muted-foreground")}>
+                      <span aria-hidden="true" className={cn("size-1.5 rounded-full", on ? "bg-white" : few ? "bg-warning" : "bg-teal")} />
+                      còn {s.remaining} chỗ
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </fieldset>
       ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKeyVN, formatAudience, formatDateTimeVN, formatDayVN, formatVnd, groupSlotsByDay, maxFastingHours, orderBookings, prepLines, toggleCode } from "./format";
+import { datePartsVN, dayKeyVN, formatAudience, formatDateTimeVN, formatDayVN, formatVnd, groupSlotsByDay, isUpcoming, maxFastingHours, orderBookings, prepLines, toggleCode } from "./format";
 
 describe("format", () => {
   it("formats VND", () => { expect(formatVnd(1200000)).toBe("1.200.000đ"); expect(formatVnd(990000)).toBe("990.000đ"); });
@@ -36,5 +36,9 @@ describe("format", () => {
     const now = new Date("2026-11-23T00:00:00Z");
     const list = [b(1, "booked", "2026-11-20T00:00:00Z"), b(2, "booked", "2026-11-30T00:00:00Z"), b(3, "cancelled", "2026-11-25T00:00:00Z"), b(4, "booked", "2026-11-24T00:00:00Z")];
     expect(orderBookings(list, now).map((x) => x.id)).toEqual([4, 2, 3, 1]);
+    expect(list.filter((x) => isUpcoming(x, now)).map((x) => x.id)).toEqual([2, 4]);
+  });
+  it("splits a time into VN date parts for the date tile", () => {
+    expect(datePartsVN("2026-12-06T17:30:00Z")).toEqual({ day: "07", month: "12", weekday: "Thứ Hai", time: "00:30" });
   });
 });

@@ -45,12 +45,16 @@
     radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
     var(--ground-bg); }
 .hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
-.d-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: #3d4247; border-top: 1px solid rgb(0 0 0 / .06); }
+.d-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: var(--mf-muted); border-top: 1px solid var(--mf-line); }
 .d-note__line:first-of-type { border-top: 0; }
-.d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #e7f4ec; color: #17673f; font-style: normal; font-size: 13px; font-weight: 500; }
-.d-note__line i.warn { background: #fdf0dc; color: #8a5300; }
-.d-note__line b { font-weight: 500; color: #16181a; }
+.d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--mf-teal-soft); color: var(--mf-teal-strong); font-style: normal; font-size: 13px; font-weight: 500; }
+.d-note__line i.warn { background: var(--mf-warning-soft); color: var(--mf-warning); }
+.d-note__line b { font-weight: 500; color: var(--mf-ink); }
 .hero__proof { font-size: var(--t-small); color: var(--muted); }
+/* ô màu đầu dòng gói trong khung hero, theo bệnh viện */
+.d-thumb.d-thumb--blue { background: var(--mf-blue-soft); }
+.d-thumb.d-thumb--teal { background: var(--mf-teal-soft); }
+.d-thumb.d-thumb--gray { background: var(--mf-gray); }
 .ly-piece--main .d-row { grid-template-columns: 36px minmax(0, 1fr) 88px 96px; }
 .ly-piece--main .d-main { padding-right: var(--ly-cut-room); }
 @media (max-width: 639px) { .ly-piece--main .d-row { grid-template-columns: 36px minmax(0, 1fr) 96px; } }

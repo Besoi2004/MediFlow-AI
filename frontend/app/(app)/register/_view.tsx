@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { Field, invalid, useFinishAuth } from "@/components/auth/AuthForm";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -57,10 +58,21 @@ export function RegisterView() {
   }
 
   const query = next ? `?next=${encodeURIComponent(next)}` : "";
+  const footer = (
+    <>
+      Đã có tài khoản?{" "}
+      <Link href={`/login${query}`} className="mf-link">
+        Đăng nhập
+      </Link>
+    </>
+  );
   return (
-    <div className="mx-auto max-w-md py-6">
-      <h1 className="font-heading text-3xl font-medium tracking-tight">Đăng ký</h1>
-      <form ref={formRef} onSubmit={onSubmit} noValidate className="mt-6 grid gap-4 rounded-2xl border bg-card p-6">
+    <AuthShell
+      title="Đăng ký"
+      description="Tạo tài khoản khách hàng để đặt lịch gói khám."
+      footer={footer}
+    >
+      <form ref={formRef} onSubmit={onSubmit} noValidate className="grid gap-5">
         <Field id="full_name" label="Họ tên" error={fieldErrors.full_name}>
           <Input id="full_name" name="full_name" autoComplete="name" required {...invalid("full_name", fieldErrors.full_name)} />
         </Field>
@@ -93,20 +105,14 @@ export function RegisterView() {
           <Input id="phone" name="phone" type="tel" autoComplete="tel" required {...invalid("phone", fieldErrors.phone)} />
         </Field>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-destructive">
             {error}
           </p>
         )}
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" size="lg" className="mt-1 w-full" disabled={pending}>
           {pending ? "Đang đăng ký…" : "Đăng ký"}
         </Button>
       </form>
-      <p className="mt-4 text-base">
-        Đã có tài khoản?{" "}
-        <Link href={`/login${query}`} className="font-medium underline underline-offset-4">
-          Đăng nhập
-        </Link>
-      </p>
-    </div>
+    </AuthShell>
   );
 }

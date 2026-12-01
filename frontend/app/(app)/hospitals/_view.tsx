@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { HospitalCard } from "@/components/catalog/HospitalCard";
+import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/PageState";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Hospital } from "@/lib/api";
@@ -17,31 +18,34 @@ export function HospitalsView() {
   const { data, error, retry } = useApi<Hospital[]>(city ? `/hospitals?city=${encodeURIComponent(city)}` : "/hospitals");
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-heading text-3xl font-medium tracking-tight">Bệnh viện</h1>
-        <div className="grid w-full gap-1.5 sm:w-64">
-          <label htmlFor="f-city" className="text-sm font-medium">
-            Tỉnh/thành
-          </label>
-          <Select
-            value={city ?? "all"}
-            items={CITY_ITEMS}
-            onValueChange={(v) => router.replace(v === "all" ? "/hospitals" : `/hospitals?city=${encodeURIComponent(String(v))}`, { scroll: false })}
-          >
-            <SelectTrigger id="f-city" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(CITY_ITEMS).map(([v, l]) => (
-                <SelectItem key={v} value={v}>
-                  {l}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        title="Bệnh viện"
+        description="Các bệnh viện đa khoa mô phỏng trên MediFlow. Chọn một bệnh viện để xem địa chỉ và các gói khám."
+        actions={
+          <div className="grid w-full gap-1.5 sm:w-64">
+            <label htmlFor="f-city" className="text-sm font-medium">
+              Tỉnh/thành
+            </label>
+            <Select
+              value={city ?? "all"}
+              items={CITY_ITEMS}
+              onValueChange={(v) => router.replace(v === "all" ? "/hospitals" : `/hospitals?city=${encodeURIComponent(String(v))}`, { scroll: false })}
+            >
+              <SelectTrigger id="f-city" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(CITY_ITEMS).map(([v, l]) => (
+                  <SelectItem key={v} value={v}>
+                    {l}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        }
+      />
       {error ? (
         <ErrorState message={error.message} onRetry={retry} />
       ) : !data ? (
@@ -49,10 +53,15 @@ export function HospitalsView() {
       ) : data.length === 0 ? (
         <EmptyState message="Chưa có bệnh viện nào ở tỉnh/thành này." />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.map((h) => (
-            <HospitalCard key={h.code} hospital={h} />
-          ))}
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {data.length} bệnh viện
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            {data.map((h) => (
+              <HospitalCard key={h.code} hospital={h} />
+            ))}
+          </div>
         </div>
       )}
     </div>

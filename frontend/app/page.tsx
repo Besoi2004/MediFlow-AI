@@ -5,8 +5,10 @@ import { KitScripts } from "@/components/home/KitScripts";
 
 /*
   Trang chủ dựng theo taste-skill (bộ kit nguyên văn ở public/assets, CSS riêng ở public/home.css).
-  kind: software · deal: hero collage · palette teal-on-paper · type reddit · radius round · ground sage
-  nav nav-split (nav-cards chia lại vì không có ảnh) · footer-dark · close-type · rhythm dark-band · buttons pill
+  kind: software · deal: hero collage · palette MediFlow Design System (start.mjs brand: bg #ffffff, surface #f5f7fa,
+  ink #202b3c, accent #1677ff; nút dùng bậc đậm #0e66e3 để chữ trắng đạt 4.5:1) · type Inter (font của khách, có tiếng Việt)
+  radius soft (nút 12px như trang app) · ground sky (chỉnh về xanh #e8f3ff của DS)
+  nav nav-split (nav-cards chia lại vì không có ảnh) · footer-dark · close-type · rhythm dark-band · buttons solid
   mark stack · effect silk-folds trong khung [data-visual] duy nhất (#so-sanh) · moment pinned-chapters (#cach-dat)
   Liên kết sang trang app dùng <a> (tải lại cả trang): trang app không nạp kit, trang chủ không nạp Tailwind.
 */
@@ -24,7 +26,7 @@ export const metadata: Metadata = {
   other: { "site-kind": "software", "page-type": "software" },
 };
 
-export const viewport: Viewport = { themeColor: "#f7f9f8" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 const KIT = [
   "system.css",
@@ -40,19 +42,28 @@ const KIT = [
   "ui/checklist/fragment.css",
 ];
 
-// :root đúng như start.mjs in ra (palette teal-on-paper, type reddit)
+// :root theo start.mjs brand với màu của MediFlow Design System (cùng giá trị với app/globals.css),
+// font Inter từ next/font (biến --font-inter đặt trên <html> ở app/layout.tsx)
 const TOKENS = `:root {
-  --p-bg: #f7f9f8; --p-surface: #ebf0ee; --p-ink: #06525c; --p-muted: #2f737d;
-  --p-accent: #06525c; --p-accent-ink: #f7f9f8; --p-action: #06525c; --p-action-ink: #f7f9f8;
-  --p-inv-bg: #06525c; --p-inv-surface: #205d66; --p-inv-ink: #f7f9f8; --p-inv-muted: #c1d0d2;
-  --p-inv-accent: #f7f9f8; --p-inv-accent-ink: #06525c; --p-inv-action: #f7f9f8; --p-inv-action-ink: #06525c;
-  --font-display: "Reddit Sans", system-ui, sans-serif;
-  --font-text: "Reddit Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --mf-blue: #1677ff; --mf-blue-soft: #e8f3ff; --mf-teal: #13b8a6; --mf-gray: #f5f7fa; --mf-ink: #202b3c;
+  --mf-blue-strong: #0e66e3; --mf-teal-strong: #0b7a6e; --mf-teal-soft: #e7f8f6; --mf-muted: #5b6678;
+  --mf-warning: #b54708; --mf-warning-soft: #fff6e5; --mf-line: #e4e9f0;
+  --p-bg: #ffffff; --p-surface: #f5f7fa; --p-ink: #202b3c; --p-muted: #5b6678;
+  --p-accent: #1677ff; --p-accent-ink: #ffffff; --p-action: #0e66e3; --p-action-ink: #ffffff;
+  --p-inv-bg: #202b3c; --p-inv-surface: #2d3848; --p-inv-ink: #ffffff; --p-inv-muted: #b4bac4;
+  --p-inv-accent: #ffffff; --p-inv-accent-ink: #202b3c; --p-inv-action: #ffffff; --p-inv-action-ink: #202b3c;
+  --font-display: var(--font-inter), system-ui, sans-serif;
+  --font-text: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-inter), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --display-weight: 500;
   --display-tracking: -0.03em;
   --display-tracking-xl: -0.04em;
-}`;
+  /* Inter có mắt chữ lớn và rộng hơn grotesk mặc định của kit: h1 nhỏ lại 8% để hero vẫn 3 dòng (layout-v4.md, Type) */
+  --ly-scale: 0.92;
+}
+/* nền "sky" của kit chỉnh về xanh của DS; nút bo 12px như trang app */
+html[data-ground="sky"] { --ground-bg: #d3e6ff; --ground-surface: #e8f3ff; --ground-ink: #202b3c; --ground-muted: #475467; --ground-accent: #1677ff; }
+html[data-radius] { --r-btn: 12px; }`;
 
 const css = (o: Record<string, string | number>) => o as React.CSSProperties;
 
@@ -89,13 +100,6 @@ const HOSPITALS = [
 export default function Home() {
   return (
     <>
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      <link
-        rel="stylesheet"
-        precedence="kit"
-        href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap"
-      />
       {KIT.map((f) => (
         <link key={f} rel="stylesheet" precedence="kit" href={`/assets/${f}`} />
       ))}
@@ -154,7 +158,7 @@ export default function Home() {
           <div className="wrap">
             <div className="hero-text grid hero__grid">
               <div className="hero__text span-5">
-                <h1 id="hero-h">Đặt gói khám định kỳ ở Hà Nội, TP.HCM, Đà Nẵng</h1>
+                <h1 id="hero-h">Đặt gói khám định kỳ ở Hà&nbsp;Nội, TP.HCM, Đà&nbsp;Nẵng</h1>
                 <p className="hero__lead">
                   Lọc 15 gói khám của 3 bệnh viện theo tuổi, giới và giá, xem giờ còn trống trong 14 ngày tới rồi đặt lịch ngay trên trang.
                 </p>
@@ -227,7 +231,7 @@ export default function Home() {
                       </div>
                       <div className="d-rows">
                         <div className="d-row">
-                          <span className="d-thumb" style={{ background: "#dce3d6" }} />
+                          <span className="d-thumb d-thumb--teal" />
                           <div>
                             <b>Tổng quát cơ bản</b>
                             <small>Gamma · Đà Nẵng</small>
@@ -236,7 +240,7 @@ export default function Home() {
                           <span className="d-chip">Từ 18 tuổi</span>
                         </div>
                         <div className="d-row">
-                          <span className="d-thumb" style={{ background: "#d6e0e9" }} />
+                          <span className="d-thumb d-thumb--blue" />
                           <div>
                             <b>Tổng quát cơ bản</b>
                             <small>Alpha · Hà Nội</small>
@@ -245,7 +249,7 @@ export default function Home() {
                           <span className="d-chip">Từ 18 tuổi</span>
                         </div>
                         <div className="d-row">
-                          <span className="d-thumb" style={{ background: "#d6e0e9" }} />
+                          <span className="d-thumb d-thumb--blue" />
                           <div>
                             <b>Nâng cao nam</b>
                             <small>Alpha · Hà Nội</small>
@@ -254,7 +258,7 @@ export default function Home() {
                           <span className="d-chip d-chip--low">Đang chọn</span>
                         </div>
                         <div className="d-row">
-                          <span className="d-thumb" style={{ background: "#e9e0d2" }} />
+                          <span className="d-thumb d-thumb--gray" />
                           <div>
                             <b>Tiền hôn nhân</b>
                             <small>Beta · TP.HCM</small>
@@ -263,7 +267,7 @@ export default function Home() {
                           <span className="d-chip">18–45 tuổi</span>
                         </div>
                         <div className="d-row">
-                          <span className="d-thumb" style={{ background: "#dce3d6" }} />
+                          <span className="d-thumb d-thumb--teal" />
                           <div>
                             <b>Tim mạch</b>
                             <small>Gamma · Đà Nẵng</small>
@@ -272,7 +276,7 @@ export default function Home() {
                           <span className="d-chip">Từ 40 tuổi</span>
                         </div>
                         <div className="d-row">
-                          <span className="d-thumb" style={{ background: "#e9e0d2" }} />
+                          <span className="d-thumb d-thumb--gray" />
                           <div>
                             <b>Ung thư vú</b>
                             <small>Beta · TP.HCM</small>
@@ -660,7 +664,7 @@ export default function Home() {
               data-visual
               data-fx="silk-folds"
               data-fx-seed="11"
-              data-fx-palette='{"bg":"#cdd6c6","surface":"#dce3d6","ink":"#262d24","accent":"#6c8e63"}'
+              data-fx-palette='{"bg":"#d3e6ff","surface":"#e8f3ff","ink":"#202b3c","accent":"#1677ff"}'
               data-fx-params='{"speed":0,"tone":1,"scale":1.3,"folds":0.55,"sheen":0.5,"angle":-28,"calm":0.2,"calmX":0.5,"calmY":0.9}'
               style={css({ "--calm-k": "0%", marginTop: "var(--s-7)" })}
             >

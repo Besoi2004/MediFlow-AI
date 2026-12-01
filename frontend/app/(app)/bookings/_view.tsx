@@ -1,15 +1,17 @@
 "use client";
 
+import { CalendarPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { BookingCard } from "@/components/booking/BookingCard";
+import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/PageState";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api, ApiError, type Booking } from "@/lib/api";
-import { formatDateTimeVN, orderBookings } from "@/lib/format";
+import { formatDateTimeVN, isUpcoming, orderBookings } from "@/lib/format";
 import { loginHref } from "@/lib/nav";
 import { useApi } from "@/lib/useApi";
 
@@ -45,33 +47,61 @@ export function BookingsView() {
     }
   }
 
+  const ordered = data ? orderBookings(data) : [];
+  const upcoming = ordered.filter((b) => isUpcoming(b));
+  const past = ordered.filter((b) => !isUpcoming(b));
+  const card = (b: Booking) => (
+    <BookingCard
+      key={b.id}
+      booking={b}
+      highlight={b.id === newId}
+      onCancel={() => {
+        setCancelError(null);
+        setTarget(b);
+      }}
+    />
+  );
+
   return (
-    <div className="space-y-6">
-      <h1 className="font-heading text-3xl font-medium tracking-tight">Lịch của tôi</h1>
+    <div className="space-y-8">
+      <PageHeader
+        title="Lịch của tôi"
+        description="Lịch hẹn sắp tới ở trên, kèm việc cần chuẩn bị trước giờ khám. Chỉ hủy được lịch chưa tới giờ khám."
+        actions={
+          data && data.length > 0 ? (
+            <Link href="/packages" className={buttonVariants({ variant: "outline" })}>
+              <CalendarPlus aria-hidden="true" />
+              Đặt lịch mới
+            </Link>
+          ) : undefined
+        }
+      />
       {error ? (
         error.status === 401 ? <PageSkeleton /> : <ErrorState message={error.message} onRetry={retry} />
       ) : !data ? (
         <PageSkeleton />
       ) : data.length === 0 ? (
-        <div className="space-y-4">
-          <EmptyState message="Bạn chưa có lịch hẹn nào." />
+        <EmptyState message="Bạn chưa có lịch hẹn nào.">
           <Link href="/packages" className={buttonVariants()}>
             Chọn gói khám
           </Link>
-        </div>
+        </EmptyState>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {orderBookings(data).map((b) => (
-            <BookingCard
-              key={b.id}
-              booking={b}
-              highlight={b.id === newId}
-              onCancel={() => {
-                setCancelError(null);
-                setTarget(b);
-              }}
-            />
-          ))}
+        <div className="space-y-8">
+          {[
+            { id: "upcoming-h", title: "Sắp tới", list: upcoming },
+            { id: "past-h", title: "Đã qua hoặc đã hủy", list: past },
+          ]
+            .filter((g) => g.list.length > 0)
+            .map((g) => (
+              <section key={g.id} aria-labelledby={g.id} className="space-y-4">
+                <h2 id={g.id} className="flex items-center gap-2 text-lg font-semibold text-ink">
+                  {g.title}
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-sm font-medium text-muted-foreground">{g.list.length}</span>
+                </h2>
+                <div className="grid gap-4 xl:grid-cols-2 xl:gap-6">{g.list.map(card)}</div>
+              </section>
+            ))}
         </div>
       )}
 

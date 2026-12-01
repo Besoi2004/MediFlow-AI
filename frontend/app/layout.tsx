@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Reddit_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
 
 import { AuthProvider } from "@/components/auth/AuthProvider";
 
-// Font do taste-skill chia (Reddit Sans + JetBrains Mono), cả hai có bộ chữ tiếng Việt.
-// preload: false vì trang chủ tự nạp font qua link Google Fonts của kit, không dùng bản này.
-const reddit = Reddit_Sans({ variable: "--font-reddit", subsets: ["vietnamese", "latin"], preload: false });
-const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["vietnamese", "latin"], preload: false });
+// Font của MediFlow Design System: Inter, có bộ chữ tiếng Việt. Dùng chung cho trang chủ (biến --font-inter
+// trong khối TOKENS của app/page.tsx) và các trang app (globals.css).
+const inter = Inter({ variable: "--font-inter", subsets: ["vietnamese", "latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "MediFlow",
@@ -19,12 +18,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
-      className={`${reddit.variable} ${jetbrains.variable}`}
+      className={inter.variable}
       // các thuộc tính của taste-skill (trang chủ); trang app không nạp kit nên không ảnh hưởng
       data-type="software"
-      data-radius="round"
-      data-ground="sage"
-      data-buttons="pill"
+      data-radius="soft"
+      data-ground="sky"
+      data-buttons="solid"
       data-motion=""
       suppressHydrationWarning
     >

@@ -1,42 +1,59 @@
+import { CircleCheck, Minus } from "lucide-react";
+import Link from "next/link";
+
+import { CategoryIcon } from "@/components/catalog/PackageIcon";
 import type { CompareData } from "@/lib/api";
 import { byCategory, CATEGORY_LABEL } from "@/lib/constants";
 import { formatVnd } from "@/lib/format";
 
-// Trên màn hình hẹp chỉ bảng cuộn ngang, cả trang không cuộn.
+// Trên màn hình hẹp chỉ bảng cuộn ngang, cả trang không cuộn; cột "Hạng mục" dính bên trái khi cuộn.
 export function CompareTable({ data }: { data: CompareData }) {
   const cols = data.packages.length;
   return (
-    <div className="relative overflow-x-auto rounded-2xl border bg-card">
-      <table className="w-full min-w-[560px] border-collapse text-left text-base">
+    <div className="mf-card relative overflow-x-auto">
+      <table className="w-full min-w-[640px] border-collapse text-left text-base">
         <thead>
           <tr className="border-b align-top">
-            <th scope="col" className="w-2/5 p-4 text-sm font-medium text-muted-foreground">
+            <th scope="col" className="sticky left-0 z-10 w-2/5 min-w-40 bg-card p-4 text-sm font-medium text-muted-foreground sm:p-5">
               Hạng mục
             </th>
             {data.packages.map((p) => (
-              <th key={p.code} scope="col" className="p-4 font-normal">
-                <span className="block font-heading text-base font-medium">{p.name}</span>
-                <span className="block text-sm text-muted-foreground">{p.hospital_name}</span>
-                <span className="mt-1 block font-medium tabular-nums">{formatVnd(p.price_vnd)}</span>
+              <th key={p.code} scope="col" className="min-w-44 p-4 font-normal sm:p-5">
+                <Link href={`/packages/${p.code}`} className="mf-link block text-base leading-snug font-semibold text-ink">
+                  {p.name}
+                </Link>
+                <span className="mt-1 block text-sm text-muted-foreground">{p.hospital_name}</span>
+                <span className="mt-2 inline-block rounded-lg bg-brand-soft px-2.5 py-1 text-base font-semibold text-brand-deep tabular-nums">
+                  {formatVnd(p.price_vnd)}
+                </span>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {byCategory(data.rows).map(([category, rows]) => [
-            <tr key={category} className="bg-muted/60">
-              <th colSpan={cols + 1} scope="colgroup" className="px-4 py-2 text-sm font-medium">
-                {CATEGORY_LABEL[category] ?? category}
+            <tr key={category} className="bg-surface">
+              <th colSpan={cols + 1} scope="colgroup" className="px-4 py-2.5 text-sm font-semibold text-ink sm:px-5">
+                <span className="sticky left-4 inline-flex items-center gap-2 sm:left-5">
+                  <span className="mf-icon size-6 rounded-md [&_svg]:size-3.5">
+                    <CategoryIcon category={category} />
+                  </span>
+                  {CATEGORY_LABEL[category] ?? category}
+                </span>
               </th>
             </tr>,
             ...rows.map((r) => (
               <tr key={r.item_code} className="border-b last:border-0">
-                <th scope="row" className="p-4 font-normal">
+                <th scope="row" className="sticky left-0 z-10 min-w-40 bg-card p-4 font-normal shadow-[1px_0_0_var(--color-border)] sm:px-5">
                   {r.item_name}
                 </th>
                 {r.included.map((yes, i) => (
-                  <td key={data.packages[i].code} className="p-4 text-lg">
-                    <span aria-hidden="true">{yes ? "✓" : "—"}</span>
+                  <td key={data.packages[i].code} className="p-4 sm:px-5">
+                    {yes ? (
+                      <CircleCheck aria-hidden="true" className="size-5 fill-teal-soft text-teal-strong" />
+                    ) : (
+                      <Minus aria-hidden="true" className="size-5 text-muted-foreground" />
+                    )}
                     <span className="sr-only">{yes ? "Có" : "Không có"}</span>
                   </td>
                 ))}

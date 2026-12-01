@@ -28,6 +28,12 @@ export function formatDateTimeVN(iso: string): string {
   return `${p.hour}:${p.minute} · ${p.weekday}, ${p.day}/${p.month}/${p.year}`;
 }
 
+// Các phần của giờ khám theo giờ Việt Nam, cho ô ngày trên thẻ lịch hẹn ("07", "12", "Thứ Hai", "07:00").
+export function datePartsVN(iso: string): { day: string; month: string; weekday: string; time: string } {
+  const p = partsVN(new Date(iso));
+  return { day: p.day, month: p.month, weekday: p.weekday, time: `${p.hour}:${p.minute}` };
+}
+
 export function dayKeyVN(iso: string): string {
   const p = partsVN(new Date(iso));
   return `${p.year}-${p.month}-${p.day}`;
@@ -73,8 +79,12 @@ export function prepLines(items: { fasting_hours: number; prep_instruction: stri
 }
 
 // Lịch hẹn của tôi: lịch còn hiệu lực sắp tới lên đầu (gần nhất trước), sau đó lịch đã qua hoặc đã hủy (mới nhất trước).
+export function isUpcoming(b: { status: string; start_at: string }, now = new Date()): boolean {
+  return b.status === "booked" && Date.parse(b.start_at) >= now.getTime();
+}
+
 export function orderBookings<T extends { status: string; start_at: string }>(list: T[], now = new Date()): T[] {
-  const upcoming = (b: T) => b.status === "booked" && Date.parse(b.start_at) >= now.getTime();
+  const upcoming = (b: T) => isUpcoming(b, now);
   const t = (b: T) => Date.parse(b.start_at);
   return [...list.filter(upcoming).sort((a, b) => t(a) - t(b)), ...list.filter((b) => !upcoming(b)).sort((a, b) => t(b) - t(a))];
 }

@@ -1,16 +1,26 @@
 "use client";
 
+import { Building2, CalendarClock, Check, CircleAlert } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { BookingSummary } from "@/components/booking/BookingSummary";
 import { SlotPicker } from "@/components/booking/SlotPicker";
 import { Disclaimer } from "@/components/Disclaimer";
+import { PageHeader, SectionTitle } from "@/components/PageHeader";
 import { ErrorState, PageSkeleton } from "@/components/PageState";
 import { Button } from "@/components/ui/button";
 import { api, ApiError, type Booking, type PackageDetail, type Slot } from "@/lib/api";
+import { datePartsVN } from "@/lib/format";
 import { loginHref } from "@/lib/nav";
 import { useApi } from "@/lib/useApi";
+import { cn } from "@/lib/utils";
+
+// "09:00 · Thứ Năm, 03/12": vừa một dòng trên thanh xác nhận của điện thoại
+function shortWhen(iso: string) {
+  const d = datePartsVN(iso);
+  return `${d.time} · ${d.weekday}, ${d.day}/${d.month}`;
+}
 
 export function BookView() {
   const { code } = useParams<{ code: string }>();
@@ -62,19 +72,63 @@ export function BookView() {
   if (pkg.error) return <ErrorState message={pkg.error.message} onRetry={pkg.error.status === 404 ? undefined : pkg.retry} />;
   if (!pkg.data) return <PageSkeleton />;
   const p = pkg.data;
+  const steps = [
+    { label: "Chọn giờ khám", done: chosen !== null },
+    { label: "Xác nhận đặt lịch", done: false },
+  ];
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="min-w-0 space-y-6">
-        <header className="space-y-1">
-          <p className="text-sm text-muted-foreground">Đặt lịch khám</p>
-          <h1 className="font-heading text-3xl font-medium tracking-tight">{p.name}</h1>
-          <p className="text-base">{p.hospital_name}</p>
-        </header>
-        <section aria-labelledby="slots-h" className="space-y-3">
-          <h2 id="slots-h" className="font-heading text-xl font-medium">
-            Chọn giờ khám
-          </h2>
+    <div className="space-y-8">
+      <PageHeader
+        crumbs={[
+          { href: "/packages", label: "Gói khám" },
+          { href: `/packages/${p.code}`, label: p.name },
+        ]}
+        title="Đặt lịch khám"
+        description={
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-medium text-ink">{p.name}</span>
+            <span className="flex items-center gap-1.5">
+              <Building2 aria-hidden="true" className="size-4 shrink-0" />
+              {p.hospital_name}
+            </span>
+          </span>
+        }
+      />
+
+      {/* các bước: chỉ để nhìn, không điều khiển gì */}
+      <ol aria-label="Các bước đặt lịch" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        {steps.map((s, i) => {
+          const current = !s.done && (i === 0 || steps[i - 1].done);
+          return (
+            <li key={s.label} className="flex items-center gap-3">
+              {i > 0 && <span aria-hidden="true" className="h-px w-6 bg-line-strong sm:w-10" />}
+              <span className={cn("flex items-center gap-2 font-medium", current || s.done ? "text-ink" : "text-muted-foreground")}>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "inline-grid size-7 place-items-center rounded-full text-xs font-semibold",
+                    s.done ? "bg-teal-soft text-teal-strong" : current ? "bg-action text-white" : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {s.done ? <Check className="size-3.5" /> : i + 1}
+                </span>
+                {s.label}
+                {current && <span className="sr-only">(bước hiện tại)</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
+        <section aria-labelledby="slots-h" className="mf-card min-w-0 p-5 sm:p-6">
+          <div className="mb-5 space-y-1">
+            <SectionTitle id="slots-h" icon={<CalendarClock aria-hidden="true" />}>
+              Chọn giờ khám
+            </SectionTitle>
+            <p className="text-sm text-muted-foreground">Các khung giờ còn chỗ trong 14 ngày tới, giờ Việt Nam.</p>
+          </div>
           {slots.error ? (
             <ErrorState message={slots.error.message} onRetry={slots.retry} />
           ) : !slots.data ? (
@@ -90,24 +144,45 @@ export function BookView() {
               }}
             />
           )}
+          {/* điện thoại, máy tính bảng: thanh xác nhận dính đáy màn hình, khỏi cuộn qua cả danh sách giờ */}
+          {(chosen || error) && (
+            <div className="sticky bottom-3 z-30 mt-5 space-y-2 rounded-2xl bg-card p-3 shadow-pop ring-1 ring-border lg:hidden">
+              {error && <p className="px-1 text-sm text-destructive">{error}</p>}
+              <div className="flex items-center justify-between gap-3">
+                <p className="min-w-0 px-1 text-sm">
+                  <span className="block text-muted-foreground">Giờ đã chọn</span>
+                  <span className="block font-semibold text-ink tabular-nums">{chosen ? shortWhen(chosen.start_at) : "Chưa chọn"}</span>
+                </p>
+                <Button disabled={!chosen || pending} onClick={confirm}>
+                  {pending ? "Đang đặt…" : "Xác nhận"}
+                </Button>
+              </div>
+            </div>
+          )}
         </section>
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          {chosen ? (
+            <BookingSummary hospitalName={p.hospital_name} packageName={p.name} startAt={chosen.start_at} priceVnd={p.price_vnd} />
+          ) : (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-card/60 p-6 text-center">
+              <span className="mf-icon size-11 rounded-xl">
+                <CalendarClock aria-hidden="true" />
+              </span>
+              <p className="text-base text-muted-foreground">Chọn một khung giờ để xem tóm tắt lịch hẹn.</p>
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="flex gap-2.5 rounded-xl bg-danger-soft px-4 py-3 text-base text-destructive">
+              <CircleAlert aria-hidden="true" className="mt-1 size-4 shrink-0" />
+              {error}
+            </p>
+          )}
+          <Button size="lg" className="w-full" disabled={!chosen || pending} onClick={confirm}>
+            {pending ? "Đang đặt lịch…" : "Xác nhận đặt lịch"}
+          </Button>
+          <Disclaimer />
+        </aside>
       </div>
-      <aside className="h-fit space-y-4 lg:sticky lg:top-24">
-        {chosen ? (
-          <BookingSummary hospitalName={p.hospital_name} packageName={p.name} startAt={chosen.start_at} priceVnd={p.price_vnd} />
-        ) : (
-          <p className="rounded-2xl border border-dashed p-5 text-base text-muted-foreground">Chọn một khung giờ để xem tóm tắt lịch hẹn.</p>
-        )}
-        {error && (
-          <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base text-destructive">
-            {error}
-          </p>
-        )}
-        <Button className="w-full" disabled={!chosen || pending} onClick={confirm}>
-          {pending ? "Đang đặt lịch…" : "Xác nhận đặt lịch"}
-        </Button>
-        <Disclaimer />
-      </aside>
     </div>
   );
 }

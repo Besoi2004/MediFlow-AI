@@ -1,7 +1,5 @@
+import { PageHeader } from "@/components/PageHeader";
+
 export default function Page() {
-  return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">Hội thoại</h1>
-    </main>
-  );
+  return <PageHeader crumbs={[{ href: "/consultant", label: "Tư vấn viên" }]} title="Hội thoại" />;
 }

@@ -1,8 +1,10 @@
 "use client";
 
+import { Building2, MapPin, Phone, Stethoscope } from "lucide-react";
 import { useParams } from "next/navigation";
 
 import { PackageCard } from "@/components/catalog/PackageCard";
+import { PageHeader, SectionTitle } from "@/components/PageHeader";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/PageState";
 import type { HospitalDetail } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
@@ -16,25 +18,32 @@ export function HospitalDetailView() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-2">
-        <p className="text-sm text-muted-foreground">{h.city}</p>
-        <h1 className="font-heading text-3xl font-medium tracking-tight">{h.name}</h1>
-        <p className="max-w-prose text-base">{h.description}</p>
-        <dl className="grid gap-1 text-base sm:grid-cols-[auto_1fr] sm:gap-x-4">
-          <dt className="text-muted-foreground">Địa chỉ</dt>
-          <dd>{h.address}</dd>
-          <dt className="text-muted-foreground">Điện thoại</dt>
-          <dd>{h.phone}</dd>
-        </dl>
-      </header>
+      <PageHeader crumbs={[{ href: "/hospitals", label: "Bệnh viện" }]} title={h.name} description={h.description} />
+
+      <section aria-label="Thông tin bệnh viện" className="grid gap-4 sm:grid-cols-3 lg:gap-6">
+        {[
+          { icon: <Building2 aria-hidden="true" />, label: "Tỉnh/thành", value: h.city },
+          { icon: <MapPin aria-hidden="true" />, label: "Địa chỉ", value: h.address },
+          { icon: <Phone aria-hidden="true" />, label: "Điện thoại", value: h.phone },
+        ].map((f) => (
+          <div key={f.label} className="mf-card flex items-start gap-4 p-5">
+            <span className="mf-icon">{f.icon}</span>
+            <dl className="min-w-0">
+              <dt className="mf-eyebrow">{f.label}</dt>
+              <dd className="mt-0.5 text-base font-medium text-ink tabular-nums">{f.value}</dd>
+            </dl>
+          </div>
+        ))}
+      </section>
+
       <section aria-labelledby="pk-h" className="space-y-4">
-        <h2 id="pk-h" className="font-heading text-xl font-medium">
+        <SectionTitle id="pk-h" icon={<Stethoscope aria-hidden="true" />}>
           Gói khám ({h.packages.length})
-        </h2>
+        </SectionTitle>
         {h.packages.length === 0 ? (
           <EmptyState message="Bệnh viện chưa có gói khám nào." />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {h.packages.map((p) => (
               <PackageCard key={p.code} pkg={p} />
             ))}

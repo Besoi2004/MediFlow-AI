@@ -46,7 +46,7 @@ export function PackageFilters({ values, hospitals, onChange }: {
   onChange: (key: Key, value: string | null) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-2xl border bg-card p-4 md:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-3 lg:grid-cols-1">
       <FilterSelect id="f-hospital" label="Bệnh viện" value={values.hospital ?? null} onChange={(v) => onChange("hospital", v)}
         items={Object.fromEntries(hospitals.map((h) => [h.code, h.name]))} />
       <FilterSelect id="f-city" label="Tỉnh/thành" value={values.city ?? null} onChange={(v) => onChange("city", v)}

@@ -1,5 +1,7 @@
+import { Building2, Check, GitCompareArrows, Users } from "lucide-react";
 import Link from "next/link";
 
+import { PackageIcon } from "@/components/catalog/PackageIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { PackageSummary } from "@/lib/api";
@@ -19,34 +21,52 @@ export function PackageCard({
   compact?: boolean; // khung chat của trợ lý (Kế hoạch 5)
 }) {
   return (
-    <article className={cn("flex flex-col gap-3 rounded-2xl border bg-card", compact ? "p-4" : "p-5")}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-mono text-xs text-muted-foreground">{pkg.code}</p>
-          <h3 className="mt-1 font-heading text-lg leading-snug font-medium">{pkg.name}</h3>
-          <p className="text-sm text-muted-foreground">{pkg.hospital_name}</p>
+    <article
+      className={cn(
+        "mf-card flex flex-col transition-[box-shadow,border-color] duration-200 hover:shadow-lift",
+        compact ? "gap-3 p-4" : "gap-4 p-5 sm:p-6",
+        compareSelected && "border-brand/50 ring-3 ring-brand/15",
+      )}
+    >
+      <div className="flex items-start gap-3.5">
+        <span className={cn("mf-icon", compact && "size-9 rounded-[10px]")}>
+          <PackageIcon tags={pkg.tags} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-lg leading-snug font-semibold text-ink">{pkg.name}</h3>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Building2 aria-hidden="true" className="size-3.5 shrink-0" />
+            <span className="truncate">{pkg.hospital_name}</span>
+          </p>
         </div>
-        <p className="shrink-0 text-lg font-medium tabular-nums">{formatVnd(pkg.price_vnd)}</p>
       </div>
       {!compact && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-1.5">
           {pkg.tags.map((t) => (
-            <Badge key={t} variant="secondary">
-              {TAG_LABEL[t] ?? t}
-            </Badge>
+            <Badge key={t}>{TAG_LABEL[t] ?? t}</Badge>
           ))}
-          <span className="text-muted-foreground">{formatAudience(pkg)}</span>
+          <Badge variant="outline">
+            <Users aria-hidden="true" />
+            {formatAudience(pkg)}
+          </Badge>
         </div>
       )}
-      <div className="mt-auto flex flex-wrap gap-2 pt-1">
-        <Link href={`/packages/${pkg.code}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-          Chi tiết
-        </Link>
+      <div className={cn("mt-auto flex flex-wrap items-end justify-between gap-3", !compact && "border-t pt-4")}>
+        <p className="leading-tight">
+          <span className="block text-xs text-muted-foreground">{pkg.code}</span>
+          <span className="text-xl font-semibold text-ink tabular-nums">{formatVnd(pkg.price_vnd)}</span>
+        </p>
         {onToggleCompare && (
           <Button variant={compareSelected ? "secondary" : "outline"} size="sm" aria-pressed={compareSelected} onClick={onToggleCompare}>
+            {compareSelected ? <Check aria-hidden="true" /> : <GitCompareArrows aria-hidden="true" />}
             {compareSelected ? "Bỏ so sánh" : "So sánh"}
           </Button>
         )}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Link href={`/packages/${pkg.code}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          Chi tiết
+        </Link>
         <Link href={`/book/${pkg.code}`} className={buttonVariants({ size: "sm" })}>
           Đặt lịch
         </Link>
