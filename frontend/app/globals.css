@@ -10,53 +10,53 @@
   Không viết mã màu trong component: dùng các lớp sinh từ token dưới đây (bg-brand-soft, text-action...).
 */
 :root {
-  /* năm màu gốc của MediFlow Design System */
-  --mf-blue: #1677ff; /* chủ đạo */
-  --mf-blue-soft: #e8f3ff; /* nền nhấn xanh nhạt */
-  --mf-teal: #13b8a6; /* xanh ngọc phụ */
-  --mf-gray: #f5f7fa; /* nền xám rất nhạt */
-  --mf-ink: #202b3c; /* chữ đậm, nền tối */
+  /* bảng màu Teal Ocean, từ đậm tới nhạt */
+  --mf-ocean-900: #062c30; /* chữ đậm, nền tối (thanh so sánh, chân trang chủ) */
+  --mf-ocean-700: #0b6b6e; /* nút đặc, link: chữ trắng 6.3:1, trên nền trắng 6.3:1 */
+  --mf-ocean-500: #0fa3a8; /* màu thương hiệu: logo, viền đang chọn, vòng focus, biểu tượng (3.1:1, không dùng cho chữ) */
+  --mf-ocean-400: #2ed4c7; /* điểm nhấn sáng: chấm còn chỗ, dấu tích, nút trên nền tối (chữ #062c30 8:1) */
+  --mf-ocean-200: #82ece4; /* điểm nhấn nhạt */
+  --mf-ocean-50: #d9faf6; /* nền nhấn nhạt: ô biểu tượng, nhãn, mục đang xem */
 
-  /* bậc đậm hơn của hai màu nhấn, cho chữ đạt WCAG AA (4.5:1) */
-  --mf-blue-strong: #0e66e3; /* nút đặc chữ trắng 5.2:1, link trên nền trắng 5.2:1 */
-  --mf-blue-deep: #0958d9; /* hover của nút, chữ trên nền xanh nhạt 5.5:1 */
-  --mf-teal-strong: #0b7a6e; /* chữ xanh ngọc trên nền trắng 5.2:1 */
-  --mf-teal-soft: #e7f8f6;
-  --mf-muted: #5b6678; /* chữ phụ: 5.4:1 trên nền xám, 5.8:1 trên nền trắng */
-  --mf-line: #e4e9f0;
-  --mf-line-strong: #cfd7e3;
+  /* bậc suy ra từ bảng màu, cho chữ đạt WCAG AA (4.5:1) */
+  --mf-ocean-800: #095457; /* hover của nút (chữ trắng 8.7:1) */
+  --mf-ocean-100: #c6f6f1; /* nền nhãn "Đã đặt", avatar: chữ #0b6b6e 5.3:1 */
+  --mf-bg: #f4f9f9; /* nền trang, ánh xanh ngọc rất nhẹ */
+  --mf-muted: #4b6466; /* chữ phụ: 6.0:1 trên nền trang, 6.3:1 trên nền trắng */
+  --mf-line: #e0eceb;
+  --mf-line-strong: #c3d7d6;
   --mf-warning: #b54708;
   --mf-warning-soft: #fff6e5;
   --mf-danger: #c0362c;
   --mf-danger-soft: #fef1f0;
 
   /* vai trò của shadcn */
-  --background: var(--mf-gray);
-  --foreground: var(--mf-ink);
+  --background: var(--mf-bg);
+  --foreground: var(--mf-ocean-900);
   --card: #ffffff;
-  --card-foreground: var(--mf-ink);
+  --card-foreground: var(--mf-ocean-900);
   --popover: #ffffff;
-  --popover-foreground: var(--mf-ink);
-  --primary: var(--mf-blue);
-  --primary-foreground: #ffffff;
-  --secondary: var(--mf-blue-soft);
-  --secondary-foreground: var(--mf-blue-deep);
-  --muted: #eef2f7;
+  --popover-foreground: var(--mf-ocean-900);
+  --primary: var(--mf-ocean-500);
+  --primary-foreground: var(--mf-ocean-900);
+  --secondary: var(--mf-ocean-50);
+  --secondary-foreground: var(--mf-ocean-700);
+  --muted: #eaf3f3;
   --muted-foreground: var(--mf-muted);
-  --accent: var(--mf-blue-soft);
-  --accent-foreground: var(--mf-blue-deep);
+  --accent: var(--mf-ocean-50);
+  --accent-foreground: var(--mf-ocean-700);
   --destructive: var(--mf-danger);
   --border: var(--mf-line);
   --input: var(--mf-line-strong);
-  --ring: var(--mf-blue);
-  --chart-1: var(--mf-blue);
-  --chart-2: var(--mf-teal);
-  --chart-3: var(--mf-blue-deep);
-  --chart-4: var(--mf-teal-strong);
-  --chart-5: var(--mf-ink);
+  --ring: var(--mf-ocean-500);
+  --chart-1: var(--mf-ocean-500);
+  --chart-2: var(--mf-ocean-400);
+  --chart-3: var(--mf-ocean-700);
+  --chart-4: var(--mf-ocean-200);
+  --chart-5: var(--mf-ocean-900);
 
-  /* bo góc mềm: cùng thang "soft" 8/12/20 của trang chủ */
-  --radius: 12px;
+  /* bo góc tròn, thân thiện: cùng thang "round" 10/16/24 của trang chủ, nút dạng viên thuốc */
+  --radius: 14px;
 
   /* chỗ chừa cho nút trợ lý nổi ở góc phải dưới (Kế hoạch 5) */
   --fab-size: 56px;
@@ -92,34 +92,37 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  /* token riêng của MediFlow */
-  --color-brand: var(--mf-blue);
-  --color-brand-soft: var(--mf-blue-soft);
-  --color-brand-deep: var(--mf-blue-deep);
-  --color-action: var(--mf-blue-strong);
-  --color-action-hover: var(--mf-blue-deep);
-  --color-teal: var(--mf-teal);
-  --color-teal-strong: var(--mf-teal-strong);
-  --color-teal-soft: var(--mf-teal-soft);
-  --color-ink: var(--mf-ink);
-  --color-surface: var(--mf-gray);
+  /* token riêng của MediFlow (tên theo vai trò, giá trị từ bảng Teal Ocean) */
+  --color-brand: var(--mf-ocean-500);
+  --color-brand-soft: var(--mf-ocean-50);
+  --color-brand-deep: var(--mf-ocean-700);
+  --color-action: var(--mf-ocean-700);
+  --color-action-hover: var(--mf-ocean-800);
+  --color-aqua: var(--mf-ocean-400);
+  --color-aqua-light: var(--mf-ocean-200);
+  --color-teal: var(--mf-ocean-400);
+  --color-teal-strong: var(--mf-ocean-700);
+  --color-teal-soft: var(--mf-ocean-100);
+  --color-ink: var(--mf-ocean-900);
+  --color-surface: var(--mf-bg);
   --color-line-strong: var(--mf-line-strong);
   --color-warning: var(--mf-warning);
   --color-warning-soft: var(--mf-warning-soft);
   --color-danger-soft: var(--mf-danger-soft);
 
+  /* thang "round" của trang chủ: 10 (nhỏ), 16 (khối trong), 24 (thẻ); nút dạng viên thuốc */
   --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 10px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
   --radius-lg: var(--radius);
   --radius-xl: 16px;
   --radius-2xl: 20px;
   --radius-3xl: 24px;
   --radius-4xl: 999px;
 
-  --shadow-card: 0 1px 2px rgb(32 43 60 / 0.04), 0 1px 3px rgb(32 43 60 / 0.04);
-  --shadow-lift: 0 2px 4px rgb(32 43 60 / 0.04), 0 12px 28px -8px rgb(32 43 60 / 0.14);
-  --shadow-pop: 0 4px 8px rgb(32 43 60 / 0.06), 0 24px 48px -12px rgb(32 43 60 / 0.22);
+  --shadow-card: 0 1px 2px rgb(6 44 48 / 0.04), 0 2px 6px rgb(6 44 48 / 0.04);
+  --shadow-lift: 0 2px 4px rgb(6 44 48 / 0.04), 0 14px 30px -10px rgb(11 107 110 / 0.22);
+  --shadow-pop: 0 4px 8px rgb(6 44 48 / 0.06), 0 24px 48px -12px rgb(6 44 48 / 0.28);
 
   --container-page: 80rem;
 }
@@ -136,19 +139,19 @@
     @apply bg-background text-foreground;
   }
   ::selection {
-    background: var(--mf-blue-soft);
-    color: var(--mf-ink);
+    background: var(--mf-ocean-200);
+    color: var(--mf-ocean-900);
   }
 }
 
 @layer components {
-  /* khối nội dung chuẩn: nền trắng, viền mảnh, bóng rất nhẹ, bo 20px */
+  /* khối nội dung chuẩn: nền trắng, viền mảnh, bóng rất nhẹ, bo 24px */
   .mf-card {
-    @apply rounded-2xl border bg-card text-card-foreground shadow-card;
+    @apply rounded-3xl border bg-card text-card-foreground shadow-card;
   }
   /* ô biểu tượng vuông bo góc đứng đầu thẻ hoặc dòng */
   .mf-icon {
-    @apply inline-grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand [&_svg]:size-5;
+    @apply inline-grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand-deep [&_svg]:size-5;
   }
   .mf-icon--teal {
     @apply bg-teal-soft text-teal-strong;

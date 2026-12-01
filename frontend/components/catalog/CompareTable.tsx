@@ -23,7 +23,7 @@ export function CompareTable({ data }: { data: CompareData }) {
                   {p.name}
                 </Link>
                 <span className="mt-1 block text-sm text-muted-foreground">{p.hospital_name}</span>
-                <span className="mt-2 inline-block rounded-lg bg-brand-soft px-2.5 py-1 text-base font-semibold text-brand-deep tabular-nums">
+                <span className="mt-2 inline-block rounded-full bg-brand-soft px-2.5 py-1 text-base font-semibold text-brand-deep tabular-nums">
                   {formatVnd(p.price_vnd)}
                 </span>
               </th>
@@ -35,7 +35,7 @@ export function CompareTable({ data }: { data: CompareData }) {
             <tr key={category} className="bg-surface">
               <th colSpan={cols + 1} scope="colgroup" className="px-4 py-2.5 text-sm font-semibold text-ink sm:px-5">
                 <span className="sticky left-4 inline-flex items-center gap-2 sm:left-5">
-                  <span className="mf-icon size-6 rounded-md [&_svg]:size-3.5">
+                  <span className="mf-icon size-6 rounded-lg [&_svg]:size-3.5">
                     <CategoryIcon category={category} />
                   </span>
                   {CATEGORY_LABEL[category] ?? category}

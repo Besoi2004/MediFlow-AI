@@ -105,7 +105,7 @@ export function RegisterView() {
           <Input id="phone" name="phone" type="tel" autoComplete="tel" required {...invalid("phone", fieldErrors.phone)} />
         </Field>
         {error && (
-          <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-destructive">
+          <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-destructive">
             {error}
           </p>
         )}

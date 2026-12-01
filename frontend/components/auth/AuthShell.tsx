@@ -16,8 +16,8 @@ export function AuthShell({ title, description, children, footer }: {
   footer: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto grid max-w-5xl items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-8">
-      <aside aria-label="Về MediFlow" className="hidden flex-col justify-center gap-10 rounded-3xl bg-brand-soft p-10 lg:flex">
+    <div className="mx-auto grid max-w-5xl items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-6">
+      <aside aria-label="Về MediFlow" className="hidden flex-col justify-center gap-10 rounded-[2rem] bg-brand-soft p-10 lg:flex">
         <div className="space-y-4">
           <BrandMark className="size-9" />
           <p className="max-w-sm text-2xl leading-snug font-semibold tracking-tight text-balance text-ink">

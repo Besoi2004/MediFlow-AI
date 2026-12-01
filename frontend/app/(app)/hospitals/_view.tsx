@@ -18,7 +18,7 @@ export function HospitalsView() {
   const { data, error, retry } = useApi<Hospital[]>(city ? `/hospitals?city=${encodeURIComponent(city)}` : "/hospitals");
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         title="Bệnh viện"
         description="Các bệnh viện đa khoa mô phỏng trên MediFlow. Chọn một bệnh viện để xem địa chỉ và các gói khám."
@@ -57,7 +57,7 @@ export function HospitalsView() {
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {data.length} bệnh viện
           </p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {data.map((h) => (
               <HospitalCard key={h.code} hospital={h} />
             ))}

@@ -78,7 +78,7 @@ export function BookView() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         crumbs={[
           { href: "/packages", label: "Gói khám" },
@@ -121,7 +121,7 @@ export function BookView() {
         })}
       </ol>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
         <section aria-labelledby="slots-h" className="mf-card min-w-0 p-5 sm:p-6">
           <div className="mb-5 space-y-1">
             <SectionTitle id="slots-h" icon={<CalendarClock aria-hidden="true" />}>
@@ -146,7 +146,7 @@ export function BookView() {
           )}
           {/* điện thoại, máy tính bảng: thanh xác nhận dính đáy màn hình, khỏi cuộn qua cả danh sách giờ */}
           {(chosen || error) && (
-            <div className="sticky bottom-3 z-30 mt-5 space-y-2 rounded-2xl bg-card p-3 shadow-pop ring-1 ring-border lg:hidden">
+            <div className="sticky bottom-3 z-30 mt-5 space-y-2 rounded-3xl bg-card p-3 shadow-pop ring-1 ring-border lg:hidden">
               {error && <p className="px-1 text-sm text-destructive">{error}</p>}
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 px-1 text-sm">
@@ -164,15 +164,15 @@ export function BookView() {
           {chosen ? (
             <BookingSummary hospitalName={p.hospital_name} packageName={p.name} startAt={chosen.start_at} priceVnd={p.price_vnd} />
           ) : (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-card/60 p-6 text-center">
-              <span className="mf-icon size-11 rounded-xl">
+            <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-line-strong bg-card/60 p-6 text-center">
+              <span className="mf-icon size-11 rounded-2xl">
                 <CalendarClock aria-hidden="true" />
               </span>
               <p className="text-base text-muted-foreground">Chọn một khung giờ để xem tóm tắt lịch hẹn.</p>
             </div>
           )}
           {error && (
-            <p role="alert" className="flex gap-2.5 rounded-xl bg-danger-soft px-4 py-3 text-base text-destructive">
+            <p role="alert" className="flex gap-2.5 rounded-2xl bg-danger-soft px-4 py-3 text-base text-destructive">
               <CircleAlert aria-hidden="true" className="mt-1 size-4 shrink-0" />
               {error}
             </p>

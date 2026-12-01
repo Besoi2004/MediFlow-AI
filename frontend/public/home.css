@@ -1,4 +1,4 @@
-/* CSS riêng của trang chủ: chỉ những chỗ taste-skill cho phép "page CSS" (bên trong một visual). */
+/* CSS riêng của trang chủ: phần bên trong các visual, và nhịp khoảng cách gọn hơn luật một-phần-một-màn-hình của kit. */
 
 /* app-frame (sections-library.md, nguyên công thức) */
 .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
@@ -47,14 +47,14 @@
 .hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
 .d-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: var(--mf-muted); border-top: 1px solid var(--mf-line); }
 .d-note__line:first-of-type { border-top: 0; }
-.d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--mf-teal-soft); color: var(--mf-teal-strong); font-style: normal; font-size: 13px; font-weight: 500; }
+.d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--mf-ocean-100); color: var(--mf-ocean-700); font-style: normal; font-size: 13px; font-weight: 500; }
 .d-note__line i.warn { background: var(--mf-warning-soft); color: var(--mf-warning); }
-.d-note__line b { font-weight: 500; color: var(--mf-ink); }
+.d-note__line b { font-weight: 500; color: var(--mf-ocean-900); }
 .hero__proof { font-size: var(--t-small); color: var(--muted); }
 /* ô màu đầu dòng gói trong khung hero, theo bệnh viện */
-.d-thumb.d-thumb--blue { background: var(--mf-blue-soft); }
-.d-thumb.d-thumb--teal { background: var(--mf-teal-soft); }
-.d-thumb.d-thumb--gray { background: var(--mf-gray); }
+.d-thumb.d-thumb--alp { background: var(--mf-ocean-50); }
+.d-thumb.d-thumb--bet { background: var(--mf-bg); }
+.d-thumb.d-thumb--gam { background: var(--mf-ocean-100); }
 .ly-piece--main .d-row { grid-template-columns: 36px minmax(0, 1fr) 88px 96px; }
 .ly-piece--main .d-main { padding-right: var(--ly-cut-room); }
 @media (max-width: 639px) { .ly-piece--main .d-row { grid-template-columns: 36px minmax(0, 1fr) 96px; } }
@@ -70,52 +70,50 @@
   /* hero trên điện thoại: hai dòng gói đầu, khung cắt ở chỗ trống chứ không cắt ngang chữ */
   .ly-piece--main .d-tabs, .ly-piece--main .d-row:nth-child(n+3) { display: none; }
 }
-/* điện thoại: mỗi section đúng 1 hoặc 2 màn hình (layout-v4.md §2) */
+/* Nhịp gọn: mỗi phần ôm sát nội dung thay vì cao đúng một hoặc hai màn hình như luật "one section per screen" của
+   taste-skill (người dùng thấy các phần trống trải). Hero và phần 3 bước (moment cuộn) giữ chiều cao của kit. */
+:root { --padt: 88px; --padb: 32px; --t-h2: clamp(28px, 1.143vw + 23.5px, 40px); }
+@media (max-width: 639px) { :root { --padt: 72px; --padb: 24px; } }
+main > section.section:not(.hero):not(#cach-dat), footer.closing { height: auto; min-height: 0; }
+footer.closing { padding-top: calc(var(--padt) - 16px); }
+footer.closing.g2m > .wrap { grid-template-rows: auto auto; row-gap: var(--s-8); }
+/* khung lấp chỗ trống (.fill) cần chiều cao riêng khi phần không còn cao đúng một màn hình */
+#ung-dung .app.fill, #so-sanh .frame.fill { flex: none; }
+#ung-dung .app.fill { height: 520px; }
+#so-sanh .frame.fill { height: 440px; }
+#benh-vien .panel { --p-h: 260px; }
 @media (max-width: 639px) {
   #pricing .frame { display: none; }
-  #benh-vien .panel { --p-h: 324px; }
+  #benh-vien .panel { --p-h: 240px; }
   #cach-dat .mo-pc__visual > .ui { min-height: 340px; }
   /* moment.css để section chỉ cao 1 màn hình khi đứng yên (điện thoại); giữ đúng --h: 2 của nó */
   #cach-dat { min-height: calc(2 * 100lvh); }
-  #faq .frame--split { --ratio: 170%; }
+  #faq .frame--split { --ratio: 110%; }
+  #so-sanh .frame.fill { height: 400px; }
 }
-/* máy tính bảng (768x1024, 820x1180): mỗi section đúng 1 hoặc 2 màn hình và lấp gần kín chúng (layout-v4.md §2:
-   nội dung xếp chồng tối đa 832px ở 768x1024; bộ kiểm tra so khoảng trống giữa các section với nhau) */
 @media (min-width: 640px) and (max-width: 1023px) {
-  /* bảng giá: danh sách bên trái (bỏ dòng phụ như điện thoại), khung trang chi tiết gói bên phải, cả hai cao kín màn hình */
-  #pricing > .wrap > .grid { flex: 1 1 auto; }
-  #pricing .rows { grid-column: 1 / span 6; display: flex; flex-direction: column; }
-  #pricing .rows > li { flex: 1 1 auto; align-items: start; }
-  #pricing .rows__name { align-items: flex-start; }
-  #pricing .frame { grid-column: 7 / span 6; --ratio: 0px; }
+  /* bảng giá: danh sách bên trái (bỏ dòng phụ như điện thoại), khung trang chi tiết gói bên phải */
+  #pricing .rows { grid-column: 1 / span 6; }
+  #pricing .frame { grid-column: 7 / span 6; --ratio: 130%; }
   #pricing .mf-win { align-content: start; }
-  /* hỏi đáp hai màn hình: màn đầu tiêu đề và khung minh họa cao kín, màn sau các câu hỏi (như .g2) */
-  #faq { --h: 2; }
-  #faq > .wrap > .grid { row-gap: calc(var(--padt) + var(--padb)); }
-  #faq .section-head { display: flex; flex-direction: column; height: calc(100svh - var(--padt) - var(--padb)); margin-bottom: 0; }
-  #faq .section-head > .frame { flex: 1 1 0; min-height: 0; --ratio: 0px; }
-  #faq .faq { min-height: calc(100svh - 300px); display: flex; flex-direction: column; justify-content: space-between; }
-  /* bệnh viện: hai thẻ một hàng rồi thẻ thứ ba cả hàng, panel theo chiều cao màn hình (212px ở 768x1024, 290px ở 820x1180) */
+  #faq .frame--split { --ratio: 50%; }
+  /* bệnh viện: hai thẻ một hàng rồi thẻ thứ ba cả hàng */
   #benh-vien .card:nth-child(-n+2) { grid-column: auto / span 6; }
   #benh-vien .card--row > p { min-height: 2lh; }
-  #benh-vien .panel { --p-h: max(200px, calc((100svh - 600px) / 2)); }
+  #benh-vien .panel { --p-h: 220px; }
   #benh-vien .stage { --fade-h: 40px; }
-  /* so sánh: bảng cao hơn để khung không trống nửa dưới */
-  #so-sanh .mf-table :is(th, td) { padding-block: 16px; }
   /* 3 bước khi đứng yên: khung minh họa gọn, bỏ nút và gói thứ hai */
   #cach-dat .mf-win { padding: 16px; gap: 10px; }
   #cach-dat .mf-pkg { padding: 8px 0; }
   #cach-dat .mf-pkg ~ .mf-pkg, #cach-dat .mf-win > .ui-btn { display: none; }
-  /* app-frame: danh sách lấy phần còn lại, lịch cao vừa cả tháng, ngày bên trái và ngày còn chỗ bên phải
-     (khối nền riêng rộng gần hết section thì bộ kiểm tra coi là "band") */
-  .app.ui { grid-template-rows: minmax(0, 1fr) auto; }
-  .app > .app__pane--list { max-height: none; }
-  .app > .app__pane--list::after { display: block; }
+  /* app-frame: danh sách gọn ở trên, lịch bên dưới với ngày bên trái và ngày còn chỗ bên phải */
+  #ung-dung .app.fill { height: auto; }
   .app .ui-calendar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
   .app .ui-cal__head { grid-column: 1 / -1; }
   .app :is(.ui-cal__dow, .ui-cal__days) { grid-column: 1; }
   .app .ui-cal__events { grid-column: 2; grid-row: 2 / 4; align-content: start; border-top: 0; border-left: 1px solid var(--u-line); }
 }
+@media (max-width: 639px) { #ung-dung .app.fill { height: auto; } }
 @media (min-width: 1024px) { #pricing .rows__name .muted { display: block; } }
 @media (max-width: 1023px) {
   #pricing .rows__name .muted { display: none; }

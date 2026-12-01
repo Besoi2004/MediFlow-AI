@@ -24,7 +24,7 @@ export function SlotPicker({
       {days.map(({ day, slots: daySlots }) => (
         <fieldset key={day} className="py-5 first:pt-0 last:pb-0" disabled={disabled}>
           <legend className="sr-only">{formatDayVN(day)}</legend>
-          <div className="grid gap-3 xl:grid-cols-[13rem_minmax(0,1fr)] xl:items-center xl:gap-6">
+          <div className="grid gap-3 xl:grid-cols-[13rem_minmax(0,1fr)] xl:items-center xl:gap-5">
             <p aria-hidden="true" className="flex items-center gap-2 text-sm font-semibold text-ink">
               <CalendarDays className="size-4 shrink-0 text-brand" />
               {formatDayVN(day)}
@@ -40,7 +40,7 @@ export function SlotPicker({
                     aria-pressed={on}
                     onClick={() => onSelect(s)}
                     className={cn(
-                      "flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-xl border border-line-strong bg-card px-4 py-2 text-left transition-[background-color,border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-brand hover:shadow-card focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none active:translate-y-0 disabled:pointer-events-none disabled:opacity-50",
+                      "flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-2xl border border-line-strong bg-card px-4 py-2 text-left transition-[background-color,border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-brand hover:shadow-card focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none active:translate-y-0 disabled:pointer-events-none disabled:opacity-50",
                       on && "border-action bg-action text-white shadow-card hover:border-action",
                     )}
                   >

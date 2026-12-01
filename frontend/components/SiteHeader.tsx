@@ -31,7 +31,7 @@ function NavLinks({ links, current, onNavigate, mobile }: { links: NavItem[]; cu
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex items-center gap-2 rounded-lg font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none [&_svg]:size-4 [&_svg]:shrink-0",
+          "flex items-center gap-2 rounded-full font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none [&_svg]:size-4 [&_svg]:shrink-0",
           mobile ? "h-14 px-3 text-base [&_svg]:size-5" : "h-10 px-3 text-[15px] [&_svg]:hidden lg:[&_svg]:block",
           active ? "bg-brand-soft text-brand-deep" : "text-muted-foreground hover:bg-muted hover:text-foreground",
         )}
@@ -85,10 +85,10 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-backdrop-filter:bg-card/85">
-      <div className="mx-auto flex h-16 w-full max-w-page items-center gap-3 px-4 sm:px-6 lg:gap-6 lg:px-8">
+      <div className="mx-auto flex h-16 w-full max-w-page items-center gap-3 px-4 sm:px-6 lg:gap-5 lg:px-8">
         <a
           href="#noi-dung"
-          className="sr-only rounded-lg bg-action px-4 py-2 font-semibold text-white focus:not-sr-only focus:absolute focus:top-3 focus:left-4 focus:z-50"
+          className="sr-only rounded-full bg-action px-4 py-2 font-semibold text-white focus:not-sr-only focus:absolute focus:top-3 focus:left-4 focus:z-50"
         >
           Bỏ qua tới nội dung
         </a>

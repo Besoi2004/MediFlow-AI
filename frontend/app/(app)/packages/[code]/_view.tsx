@@ -24,7 +24,7 @@ export function PackageDetailView() {
 
   const prep = prepLines(pkg.items);
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         crumbs={[{ href: "/packages", label: "Gói khám" }]}
         title={pkg.name}
@@ -44,7 +44,7 @@ export function PackageDetailView() {
         }
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
         <div className="min-w-0 space-y-6">
           <section aria-label="Giới thiệu gói" className="mf-card flex flex-col gap-4 p-6 sm:flex-row sm:items-start">
             <span className="mf-icon size-12 rounded-2xl [&_svg]:size-6">
@@ -69,7 +69,7 @@ export function PackageDetailView() {
               {byCategory(pkg.items).map(([category, items]) => (
                 <div key={category} className="p-5 sm:p-6">
                   <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                    <span className="mf-icon size-7 rounded-md [&_svg]:size-3.5">
+                    <span className="mf-icon size-7 rounded-lg [&_svg]:size-3.5">
                       <CategoryIcon category={category} />
                     </span>
                     {CATEGORY_LABEL[category] ?? category}
@@ -110,7 +110,7 @@ export function PackageDetailView() {
             <p className="mf-eyebrow">Giá gói</p>
             <p className="mt-1 text-3xl font-semibold tracking-tight text-ink tabular-nums">{formatVnd(pkg.price_vnd)}</p>
           </div>
-          <p className="flex items-start gap-2.5 rounded-xl bg-surface p-3 text-base">
+          <p className="flex items-start gap-2.5 rounded-2xl bg-surface p-3 text-base">
             <Users aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />
             <span>Dành cho: {formatAudience(pkg)}</span>
           </p>

@@ -8,7 +8,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-svh flex-col bg-background font-sans text-foreground antialiased">
       <SiteHeader />
       {/* pb chừa chỗ cho nút trợ lý nổi ở góc phải dưới (Kế hoạch 5): nội dung cuối trang không nằm dưới nút */}
-      <main id="noi-dung" className="mx-auto w-full max-w-page flex-1 px-4 pt-6 pb-[calc(var(--fab-size)+var(--fab-offset)*2)] sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
+      <main id="noi-dung" className="mx-auto w-full max-w-page flex-1 px-4 pt-6 pb-[calc(var(--fab-size)+var(--fab-offset)*2)] sm:px-6 lg:px-8 lg:pt-8">
         {children}
       </main>
       <footer className="border-t bg-card">

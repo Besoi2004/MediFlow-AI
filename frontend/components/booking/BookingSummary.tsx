@@ -20,7 +20,7 @@ export function BookingSummary({ hospitalName, packageName, startAt, priceVnd }:
         {rows.map((r) => (
           <div key={r.label} className="relative min-h-9 pl-12">
             <dt className="text-sm text-muted-foreground">
-              <span className="mf-icon absolute top-0 left-0 size-9 rounded-[10px] [&_svg]:size-4">{r.icon}</span>
+              <span className="mf-icon absolute top-0 left-0 size-9 rounded-xl [&_svg]:size-4">{r.icon}</span>
               {r.label}
             </dt>
             <dd className="font-medium text-ink tabular-nums">{r.value}</dd>

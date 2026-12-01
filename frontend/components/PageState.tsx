@@ -9,13 +9,13 @@ export function PageSkeleton() {
         <div className="h-8 w-2/3 max-w-md animate-pulse rounded-lg bg-muted" />
         <div className="h-5 w-1/2 max-w-sm animate-pulse rounded-lg bg-muted" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
         {[0, 1, 2].map((i) => (
           <div key={i} className="mf-card space-y-4 p-6">
-            <div className="size-10 animate-pulse rounded-xl bg-muted" />
+            <div className="size-10 animate-pulse rounded-2xl bg-muted" />
             <div className="h-5 w-3/4 animate-pulse rounded-md bg-muted" />
             <div className="h-4 w-1/2 animate-pulse rounded-md bg-muted" />
-            <div className="h-10 animate-pulse rounded-[10px] bg-muted" />
+            <div className="h-10 animate-pulse rounded-full bg-muted" />
           </div>
         ))}
       </div>
@@ -42,7 +42,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 export function EmptyState({ message, children }: { message: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line-strong bg-card/60 px-6 py-10 text-center">
+    <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-line-strong bg-card/60 px-6 py-10 text-center">
       <span className="mf-icon size-12 rounded-2xl bg-muted text-muted-foreground [&_svg]:size-6">
         <Inbox aria-hidden="true" />
       </span>

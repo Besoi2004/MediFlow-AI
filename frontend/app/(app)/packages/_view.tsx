@@ -33,12 +33,12 @@ export function PackagesView() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         title="Gói khám"
         description="Lọc gói khám định kỳ theo bệnh viện, tuổi, giới và mức giá. Chọn 2 đến 3 gói để so sánh hạng mục trên một bảng."
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:gap-8">
+      <div className="grid items-start gap-6 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:gap-6">
         <aside aria-labelledby="filters-h" className="mf-card p-5 lg:sticky lg:top-24">
           <h2 id="filters-h" className="mb-4 flex items-center gap-2 text-base font-semibold text-ink">
             <SlidersHorizontal aria-hidden="true" className="size-4 text-brand" />
@@ -64,7 +64,7 @@ export function PackagesView() {
                 </p>
                 <p className="text-sm text-muted-foreground">Chọn tối đa 3 gói để so sánh</p>
               </div>
-              <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
+              <div className="grid gap-4 md:grid-cols-2 lg:gap-5">
                 {packages.data.map((p) => (
                   <PackageCard
                     key={p.code}

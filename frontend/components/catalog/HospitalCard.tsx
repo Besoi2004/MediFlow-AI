@@ -8,7 +8,7 @@ export function HospitalCard({ hospital }: { hospital: Hospital }) {
   return (
     <Link
       href={`/hospitals/${hospital.code}`}
-      className="group mf-card flex flex-col gap-5 p-6 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-lift focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+      className="group mf-card flex flex-col gap-4 p-5 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-lift focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
     >
       <div className="flex items-start justify-between gap-3">
         <span className="mf-icon size-12 rounded-2xl [&_svg]:size-6">

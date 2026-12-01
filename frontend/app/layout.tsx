@@ -21,9 +21,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={inter.variable}
       // các thuộc tính của taste-skill (trang chủ); trang app không nạp kit nên không ảnh hưởng
       data-type="software"
-      data-radius="soft"
+      data-radius="round"
       data-ground="sky"
-      data-buttons="solid"
+      data-buttons="pill"
       data-motion=""
       suppressHydrationWarning
     >

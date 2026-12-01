@@ -45,7 +45,7 @@ export function SectionTitle({ id, icon, children, aside }: { id?: string; icon?
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id={id} className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-ink">
-        {icon && <span className="mf-icon size-8 rounded-lg [&_svg]:size-4">{icon}</span>}
+        {icon && <span className="mf-icon size-8 rounded-xl [&_svg]:size-4">{icon}</span>}
         {children}
       </h2>
       {aside}

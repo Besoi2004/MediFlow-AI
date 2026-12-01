@@ -5,10 +5,11 @@ import { KitScripts } from "@/components/home/KitScripts";
 
 /*
   Trang chủ dựng theo taste-skill (bộ kit nguyên văn ở public/assets, CSS riêng ở public/home.css).
-  kind: software · deal: hero collage · palette MediFlow Design System (start.mjs brand: bg #ffffff, surface #f5f7fa,
-  ink #202b3c, accent #1677ff; nút dùng bậc đậm #0e66e3 để chữ trắng đạt 4.5:1) · type Inter (font của khách, có tiếng Việt)
-  radius soft (nút 12px như trang app) · ground sky (chỉnh về xanh #e8f3ff của DS)
-  nav nav-split (nav-cards chia lại vì không có ảnh) · footer-dark · close-type · rhythm dark-band · buttons solid
+  kind: software · deal: hero collage · palette Teal Ocean của khách (start.mjs brand: bg #ffffff, surface #f4f9f9,
+  ink #062c30, accent #0fa3a8, action #0b6b6e chữ trắng 6.3:1) · type Inter (font của khách, có tiếng Việt)
+  radius round · buttons pill (thân thiện, như trang app) · ground sky (chỉnh về xanh ngọc #d9faf6)
+  nav nav-split (nav-cards chia lại vì không có ảnh) · footer-dark · close-type · rhythm dark-band
+  nhịp: các phần ôm sát nội dung, không cao đúng một màn hình (người dùng thấy trống trải; xem public/home.css)
   mark stack · effect silk-folds trong khung [data-visual] duy nhất (#so-sanh) · moment pinned-chapters (#cach-dat)
   Liên kết sang trang app dùng <a> (tải lại cả trang): trang app không nạp kit, trang chủ không nạp Tailwind.
 */
@@ -42,16 +43,16 @@ const KIT = [
   "ui/checklist/fragment.css",
 ];
 
-// :root theo start.mjs brand với màu của MediFlow Design System (cùng giá trị với app/globals.css),
+// :root theo start.mjs brand với bảng Teal Ocean (cùng giá trị với app/globals.css),
 // font Inter từ next/font (biến --font-inter đặt trên <html> ở app/layout.tsx)
 const TOKENS = `:root {
-  --mf-blue: #1677ff; --mf-blue-soft: #e8f3ff; --mf-teal: #13b8a6; --mf-gray: #f5f7fa; --mf-ink: #202b3c;
-  --mf-blue-strong: #0e66e3; --mf-teal-strong: #0b7a6e; --mf-teal-soft: #e7f8f6; --mf-muted: #5b6678;
-  --mf-warning: #b54708; --mf-warning-soft: #fff6e5; --mf-line: #e4e9f0;
-  --p-bg: #ffffff; --p-surface: #f5f7fa; --p-ink: #202b3c; --p-muted: #5b6678;
-  --p-accent: #1677ff; --p-accent-ink: #ffffff; --p-action: #0e66e3; --p-action-ink: #ffffff;
-  --p-inv-bg: #202b3c; --p-inv-surface: #2d3848; --p-inv-ink: #ffffff; --p-inv-muted: #b4bac4;
-  --p-inv-accent: #ffffff; --p-inv-accent-ink: #202b3c; --p-inv-action: #ffffff; --p-inv-action-ink: #202b3c;
+  --mf-ocean-900: #062c30; --mf-ocean-800: #095457; --mf-ocean-700: #0b6b6e; --mf-ocean-500: #0fa3a8;
+  --mf-ocean-400: #2ed4c7; --mf-ocean-200: #82ece4; --mf-ocean-100: #c6f6f1; --mf-ocean-50: #d9faf6;
+  --mf-bg: #f4f9f9; --mf-muted: #4b6466; --mf-line: #e0eceb; --mf-warning: #b54708; --mf-warning-soft: #fff6e5;
+  --p-bg: #ffffff; --p-surface: #f4f9f9; --p-ink: #062c30; --p-muted: #4b6466;
+  --p-accent: #0fa3a8; --p-accent-ink: #062c30; --p-action: #0b6b6e; --p-action-ink: #ffffff;
+  --p-inv-bg: #062c30; --p-inv-surface: #0b3d42; --p-inv-ink: #ffffff; --p-inv-muted: #9cc7c4;
+  --p-inv-accent: #2ed4c7; --p-inv-accent-ink: #062c30; --p-inv-action: #2ed4c7; --p-inv-action-ink: #062c30;
   --font-display: var(--font-inter), system-ui, sans-serif;
   --font-text: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-inter), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -61,9 +62,8 @@ const TOKENS = `:root {
   /* Inter có mắt chữ lớn và rộng hơn grotesk mặc định của kit: h1 nhỏ lại 8% để hero vẫn 3 dòng (layout-v4.md, Type) */
   --ly-scale: 0.92;
 }
-/* nền "sky" của kit chỉnh về xanh của DS; nút bo 12px như trang app */
-html[data-ground="sky"] { --ground-bg: #d3e6ff; --ground-surface: #e8f3ff; --ground-ink: #202b3c; --ground-muted: #475467; --ground-accent: #1677ff; }
-html[data-radius] { --r-btn: 12px; }`;
+/* nền "sky" của kit chỉnh về xanh ngọc của bảng Teal Ocean */
+html[data-ground="sky"] { --ground-bg: #b5f3ec; --ground-surface: #d9faf6; --ground-ink: #062c30; --ground-muted: #2f5254; --ground-accent: #0b6b6e; }`;
 
 const css = (o: Record<string, string | number>) => o as React.CSSProperties;
 
@@ -231,7 +231,7 @@ export default function Home() {
                       </div>
                       <div className="d-rows">
                         <div className="d-row">
-                          <span className="d-thumb d-thumb--teal" />
+                          <span className="d-thumb d-thumb--gam" />
                           <div>
                             <b>Tổng quát cơ bản</b>
                             <small>Gamma · Đà Nẵng</small>
@@ -240,7 +240,7 @@ export default function Home() {
                           <span className="d-chip">Từ 18 tuổi</span>
                         </div>
                         <div className="d-row">
-                          <span className="d-thumb d-thumb--blue" />
+                          <span className="d-thumb d-thumb--alp" />
                           <div>
                             <b>Tổng quát cơ bản</b>
                             <small>Alpha · Hà Nội</small>
@@ -249,7 +249,7 @@ export default function Home() {
                           <span className="d-chip">Từ 18 tuổi</span>
                         </div>
                         <div className="d-row">
-                          <span className="d-thumb d-thumb--blue" />
+                          <span className="d-thumb d-thumb--alp" />
                           <div>
                             <b>Nâng cao nam</b>
                             <small>Alpha · Hà Nội</small>
@@ -258,7 +258,7 @@ export default function Home() {
                           <span className="d-chip d-chip--low">Đang chọn</span>
                         </div>
                         <div className="d-row">
-                          <span className="d-thumb d-thumb--gray" />
+                          <span className="d-thumb d-thumb--bet" />
                           <div>
                             <b>Tiền hôn nhân</b>
                             <small>Beta · TP.HCM</small>
@@ -267,7 +267,7 @@ export default function Home() {
                           <span className="d-chip">18–45 tuổi</span>
                         </div>
                         <div className="d-row">
-                          <span className="d-thumb d-thumb--teal" />
+                          <span className="d-thumb d-thumb--gam" />
                           <div>
                             <b>Tim mạch</b>
                             <small>Gamma · Đà Nẵng</small>
@@ -276,7 +276,7 @@ export default function Home() {
                           <span className="d-chip">Từ 40 tuổi</span>
                         </div>
                         <div className="d-row">
-                          <span className="d-thumb d-thumb--gray" />
+                          <span className="d-thumb d-thumb--bet" />
                           <div>
                             <b>Ung thư vú</b>
                             <small>Beta · TP.HCM</small>
@@ -664,7 +664,7 @@ export default function Home() {
               data-visual
               data-fx="silk-folds"
               data-fx-seed="11"
-              data-fx-palette='{"bg":"#d3e6ff","surface":"#e8f3ff","ink":"#202b3c","accent":"#1677ff"}'
+              data-fx-palette='{"bg":"#82ece4","surface":"#d9faf6","ink":"#062c30","accent":"#0fa3a8"}'
               data-fx-params='{"speed":0,"tone":1,"scale":1.3,"folds":0.55,"sheen":0.5,"angle":-28,"calm":0.2,"calmX":0.5,"calmY":0.9}'
               style={css({ "--calm-k": "0%", marginTop: "var(--s-7)" })}
             >

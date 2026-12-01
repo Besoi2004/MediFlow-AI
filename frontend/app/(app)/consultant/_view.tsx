@@ -115,11 +115,11 @@ export function ConsultantView() {
     );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader title="Tư vấn viên" description="Xem, lọc và hủy lịch hẹn của khách ở các bệnh viện mô phỏng." />
 
       {/* số liệu theo bộ lọc đang chọn */}
-      <section aria-label="Số liệu theo bộ lọc" className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+      <section aria-label="Số liệu theo bộ lọc" className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
         {stats.map((st) => (
           <div key={st.label} className="mf-card flex items-center gap-4 p-5">
             <span className={cn("mf-icon size-11", st.tone)}>{st.icon}</span>
@@ -139,7 +139,7 @@ export function ConsultantView() {
             Lịch hẹn
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="bookings" className="space-y-4 pt-4">
+        <TabsContent value="bookings" className="space-y-4 pt-3">
           <div className="mf-card grid gap-4 p-5 sm:grid-cols-3">
             <div className="grid gap-1.5">
               <label htmlFor="c-hospital" className="text-sm font-medium">
@@ -215,7 +215,7 @@ export function ConsultantView() {
                       </span>
                       {statusBadge(b)}
                     </div>
-                    <div className="space-y-1 rounded-xl bg-surface p-3 text-sm">
+                    <div className="space-y-1 rounded-2xl bg-surface p-3 text-sm">
                       <p className="font-medium text-ink tabular-nums">{formatDateTimeVN(b.start_at)}</p>
                       <p>{b.package_name}</p>
                       <p className="text-muted-foreground">{b.hospital_name}</p>

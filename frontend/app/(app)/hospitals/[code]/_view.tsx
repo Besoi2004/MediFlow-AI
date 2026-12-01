@@ -17,16 +17,16 @@ export function HospitalDetailView() {
   if (!h) return <PageSkeleton />;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader crumbs={[{ href: "/hospitals", label: "Bệnh viện" }]} title={h.name} description={h.description} />
 
-      <section aria-label="Thông tin bệnh viện" className="grid gap-4 sm:grid-cols-3 lg:gap-6">
+      <section aria-label="Thông tin bệnh viện" className="grid gap-3 sm:grid-cols-3 sm:gap-4 lg:gap-5">
         {[
           { icon: <Building2 aria-hidden="true" />, label: "Tỉnh/thành", value: h.city },
           { icon: <MapPin aria-hidden="true" />, label: "Địa chỉ", value: h.address },
           { icon: <Phone aria-hidden="true" />, label: "Điện thoại", value: h.phone },
         ].map((f) => (
-          <div key={f.label} className="mf-card flex items-start gap-4 p-5">
+          <div key={f.label} className="mf-card flex items-start gap-4 p-4 sm:p-5">
             <span className="mf-icon">{f.icon}</span>
             <dl className="min-w-0">
               <dt className="mf-eyebrow">{f.label}</dt>
@@ -43,7 +43,7 @@ export function HospitalDetailView() {
         {h.packages.length === 0 ? (
           <EmptyState message="Bệnh viện chưa có gói khám nào." />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {h.packages.map((p) => (
               <PackageCard key={p.code} pkg={p} />
             ))}

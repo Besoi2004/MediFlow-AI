@@ -63,7 +63,7 @@ export function BookingsView() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         title="Lịch của tôi"
         description="Lịch hẹn sắp tới ở trên, kèm việc cần chuẩn bị trước giờ khám. Chỉ hủy được lịch chưa tới giờ khám."
@@ -87,7 +87,7 @@ export function BookingsView() {
           </Link>
         </EmptyState>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {[
             { id: "upcoming-h", title: "Sắp tới", list: upcoming },
             { id: "past-h", title: "Đã qua hoặc đã hủy", list: past },
@@ -99,7 +99,7 @@ export function BookingsView() {
                   {g.title}
                   <span className="rounded-full bg-muted px-2 py-0.5 text-sm font-medium text-muted-foreground">{g.list.length}</span>
                 </h2>
-                <div className="grid gap-4 xl:grid-cols-2 xl:gap-6">{g.list.map(card)}</div>
+                <div className="grid gap-4 xl:grid-cols-2 xl:gap-5">{g.list.map(card)}</div>
               </section>
             ))}
         </div>

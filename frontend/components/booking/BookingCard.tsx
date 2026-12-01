@@ -43,7 +43,7 @@ export function BookingCard({ booking, onCancel, highlight }: { booking: Booking
       <div
         aria-hidden="true"
         className={cn(
-          "flex w-full shrink-0 items-center gap-3 rounded-xl px-4 py-3 sm:w-24 sm:flex-col sm:justify-center sm:gap-0.5 sm:self-start sm:px-2 sm:py-4 sm:text-center",
+          "flex w-full shrink-0 items-center gap-3 rounded-2xl px-4 py-3 sm:w-24 sm:flex-col sm:justify-center sm:gap-0.5 sm:self-start sm:px-2 sm:py-4 sm:text-center",
           cancelled ? "bg-muted text-muted-foreground" : "bg-brand-soft text-brand-deep",
         )}
       >
@@ -56,7 +56,7 @@ export function BookingCard({ booking, onCancel, highlight }: { booking: Booking
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h3 className="min-w-0 text-lg leading-snug font-semibold text-ink">{booking.package_name}</h3>
           <div className="flex gap-1.5">
-            {highlight && <Badge>Vừa đặt</Badge>}
+            {highlight && <Badge variant="solid">Vừa đặt</Badge>}
             <Badge variant={cancelled ? "outline" : "success"}>{cancelled ? "Đã hủy" : "Đã đặt"}</Badge>
           </div>
         </div>
@@ -86,7 +86,7 @@ export function BookingCard({ booking, onCancel, highlight }: { booking: Booking
           </div>
         )}
         {prep.open && (
-          <div className="rounded-xl border bg-surface p-4">
+          <div className="rounded-2xl border bg-surface p-4">
             {prep.error ? (
               <p role="alert" className="text-base">
                 {prep.error}

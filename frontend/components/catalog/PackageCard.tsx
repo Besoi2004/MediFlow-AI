@@ -29,7 +29,7 @@ export function PackageCard({
       )}
     >
       <div className="flex items-start gap-3.5">
-        <span className={cn("mf-icon", compact && "size-9 rounded-[10px]")}>
+        <span className={cn("mf-icon", compact && "size-9 rounded-xl")}>
           <PackageIcon tags={pkg.tags} />
         </span>
         <div className="min-w-0 flex-1">

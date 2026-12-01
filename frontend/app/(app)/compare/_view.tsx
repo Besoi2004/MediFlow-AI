@@ -21,7 +21,7 @@ export function CompareView() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         crumbs={[{ href: "/packages", label: "Gói khám" }]}
         title="So sánh gói khám"
