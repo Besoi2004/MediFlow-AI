@@ -98,7 +98,7 @@ export function BlockView({ block, onPickSlot, busy }: { block: Block; onPickSlo
         </ul>
       );
     case "booked":
-      return <BookingCard booking={block.booking} highlight />;
+      return <BookingCard booking={block.booking} highlight hidePrep={!onPickSlot} />;
     case "error":
       return <p className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-destructive">{block.message}</p>;
     case "urgent":

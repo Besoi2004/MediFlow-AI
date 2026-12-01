@@ -12,7 +12,13 @@ import { datePartsVN, formatDateTimeVN, formatVnd } from "@/lib/format";
 import { loginHref } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-export function BookingCard({ booking, onCancel, highlight }: { booking: Booking; onCancel?: () => void; highlight?: boolean }) {
+// hidePrep: trang đọc hội thoại của tư vấn viên (checklist theo lịch hẹn chỉ khách đặt lịch mới xem được)
+export function BookingCard({ booking, onCancel, highlight, hidePrep }: {
+  booking: Booking;
+  onCancel?: () => void;
+  highlight?: boolean;
+  hidePrep?: boolean;
+}) {
   const router = useRouter();
   const [prep, setPrep] = useState<{ open: boolean; items?: ChecklistItem[]; error?: string }>({ open: false });
   const cancelled = booking.status === "cancelled";
@@ -72,12 +78,14 @@ export function BookingCard({ booking, onCancel, highlight }: { booking: Booking
             </span>
           </p>
         </div>
-        {!cancelled && (
+        {!cancelled && !(hidePrep && !onCancel) && (
           <div className="flex flex-wrap gap-2 pt-1">
-            <Button variant="outline" size="sm" aria-expanded={prep.open} onClick={togglePrep}>
-              {prep.open ? "Ẩn chuẩn bị" : "Xem chuẩn bị"}
-              <ChevronDown aria-hidden="true" className={cn("transition-transform", prep.open && "rotate-180")} />
-            </Button>
+            {!hidePrep && (
+              <Button variant="outline" size="sm" aria-expanded={prep.open} onClick={togglePrep}>
+                {prep.open ? "Ẩn chuẩn bị" : "Xem chuẩn bị"}
+                <ChevronDown aria-hidden="true" className={cn("transition-transform", prep.open && "rotate-180")} />
+              </Button>
+            )}
             {onCancel && (
               <Button variant="ghost" size="sm" className="text-destructive hover:bg-danger-soft" onClick={onCancel}>
                 Hủy

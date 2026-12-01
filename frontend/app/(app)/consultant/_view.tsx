@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, CalendarCheck, CalendarDays, CalendarX, Globe } from "lucide-react";
+import { Bot, CalendarCheck, CalendarDays, CalendarX, Globe, Siren } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -14,11 +14,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api, ApiError, type ConsultantBooking, type Hospital } from "@/lib/api";
+import { type AlertItem, api, ApiError, type ConsultantBooking, type Hospital } from "@/lib/api";
 import { formatDateTimeVN, formatVnd } from "@/lib/format";
 import { consultantAccess, loginHref } from "@/lib/nav";
 import { useApi } from "@/lib/useApi";
 import { cn } from "@/lib/utils";
+
+import { AlertsPanel } from "./_alerts";
 
 const STATUS_ITEMS = { all: "Tất cả", booked: "Đã đặt", cancelled: "Đã hủy" };
 
@@ -33,14 +35,18 @@ export function ConsultantView() {
   const qs = new URLSearchParams(["hospital", "status", "date"].flatMap((k) => (params.get(k) ? [[k, params.get(k)!]] : []))).toString();
   const bookings = useApi<ConsultantBooking[]>(isConsultant ? `/consultant/bookings?${qs}` : null);
   const hospitals = useApi<Hospital[]>(isConsultant ? "/hospitals" : null);
+  // Cảnh báo chưa xử lý tải ở đây để số trên đầu tab luôn đúng, kể cả khi đang ở tab lịch hẹn
+  const openAlerts = useApi<AlertItem[]>(isConsultant ? "/consultant/alerts?status=open" : null);
+  const tab = params.get("tab") === "alerts" ? "alerts" : "bookings";
+  const alertStatus = params.get("alert_status") === "resolved" ? "resolved" : "open";
   const [target, setTarget] = useState<ConsultantBooking | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
     // Review Focus 2: phiên hết hạn hoặc bị từ chối (cookie còn nhưng /auth/me trả 401)
-    if (access === "login" || bookings.error?.status === 401) router.replace(loginHref());
-  }, [access, bookings.error, router]);
+    if (access === "login" || bookings.error?.status === 401 || openAlerts.error?.status === 401) router.replace(loginHref());
+  }, [access, bookings.error, openAlerts.error, router]);
 
   function setParam(key: string, value: string | null) {
     const next = new URLSearchParams(params.toString());
@@ -131,14 +137,32 @@ export function ConsultantView() {
         ))}
       </section>
 
-      {/* Kế hoạch 5 thêm tab "Cảnh báo cờ đỏ" */}
-      <Tabs defaultValue="bookings">
+      {/* tab đang chọn nằm trên URL (?tab=alerts): quay lại từ trang đọc hội thoại vẫn đúng tab */}
+      <Tabs value={tab} onValueChange={(v) => setParam("tab", v === "alerts" ? "alerts" : null)}>
         <TabsList>
           <TabsTrigger value="bookings">
             <CalendarDays aria-hidden="true" />
             Lịch hẹn
           </TabsTrigger>
+          <TabsTrigger value="alerts">
+            <Siren aria-hidden="true" />
+            Cảnh báo cờ đỏ
+            {!!openAlerts.data?.length && (
+              <span className="grid min-w-5 place-items-center rounded-full bg-destructive px-1.5 text-xs font-semibold text-white tabular-nums">
+                <span className="sr-only">, chưa xử lý: </span>
+                {openAlerts.data.length}
+              </span>
+            )}
+          </TabsTrigger>
         </TabsList>
+        <TabsContent value="alerts" className="pt-3">
+          <AlertsPanel
+            status={alertStatus}
+            onStatus={(s) => setParam("alert_status", s === "resolved" ? "resolved" : null)}
+            openAlerts={openAlerts}
+            onUnauthorized={() => router.replace(loginHref())}
+          />
+        </TabsContent>
         <TabsContent value="bookings" className="space-y-4 pt-3">
           <div className="mf-card grid gap-4 p-5 sm:grid-cols-3">
             <div className="grid gap-1.5">

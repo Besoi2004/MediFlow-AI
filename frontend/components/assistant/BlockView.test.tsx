@@ -1,5 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// BookingCard dùng useRouter (đăng nhập lại khi hết phiên); render tĩnh không có router của app
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {} }) }));
 
 import { BlockView } from "./BlockView";
 import { MessageList } from "./MessageList";
@@ -19,6 +22,18 @@ describe("BlockView", () => {
     const disabled = /<fieldset[^>]*\sdisabled=""/;
     expect(renderToStaticMarkup(<BlockView block={slots} onPickSlot={() => {}} />)).not.toMatch(disabled);
     expect(renderToStaticMarkup(<BlockView block={slots} />)).toMatch(disabled); // trang đọc hội thoại của tư vấn viên
+  });
+  it("hides the customer-only prep button on the consultant's read-only view", () => {
+    const booked = {
+      type: "booked" as const,
+      booking: {
+        id: 7, status: "booked" as const, channel: "assistant" as const, package_code: "ALP-CB01", package_name: "Khám tổng quát cơ bản",
+        hospital_code: "ALP", hospital_name: "Bệnh viện Alpha (mô phỏng)", start_at: "2026-12-07T00:00:00Z",
+        price_snapshot_vnd: 1200000, created_at: "2026-12-01T00:00:00Z",
+      },
+    };
+    expect(renderToStaticMarkup(<BlockView block={booked} onPickSlot={() => {}} />)).toContain("Xem chuẩn bị");
+    expect(renderToStaticMarkup(<BlockView block={booked} />)).not.toContain("Xem chuẩn bị");
   });
   it("shows sources and errors as plain text", () => {
     expect(renderToStaticMarkup(<BlockView block={{ type: "sources", items: [{ source: "a.md", title: "Nhịn ăn" }] }} />)).toContain("Nhịn ăn");

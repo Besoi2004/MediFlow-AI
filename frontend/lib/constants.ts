@@ -29,3 +29,22 @@ export function byCategory<T extends { category: string }>(rows: T[]): [string, 
   for (const r of rows) groups.set(r.category, [...(groups.get(r.category) ?? []), r]);
   return [...groups];
 }
+
+// Tên luật cờ đỏ (backend app/safety/red_flags.yaml) cho trang tư vấn viên
+export const RULE_LABEL: Record<string, string> = {
+  dau_nguc: "Đau ngực",
+  kho_tho: "Khó thở",
+  dot_quy: "Dấu hiệu đột quỵ",
+  ngat: "Ngất",
+  co_giat: "Co giật",
+  xuat_huyet: "Chảy máu, nôn hoặc ho ra máu",
+  sot_cung_co: "Sốt cao kèm cứng cổ",
+  tu_tu: "Ý định tự tử",
+  thai_ra_mau: "Có thai kèm ra máu",
+  dau_bung_du_doi: "Đau bụng dữ dội",
+  dau_keo_dai: "Đau kéo dài nhiều ngày",
+  sot_keo_dai: "Sốt kéo dài",
+  sut_can: "Sụt cân không rõ lý do",
+  khoi_u: "Khối u sờ thấy",
+  ho_keo_dai: "Ho kéo dài",
+};
