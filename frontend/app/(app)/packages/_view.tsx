@@ -3,12 +3,14 @@
 import { SlidersHorizontal } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { usePageContext } from "@/components/assistant/usePageContext";
 import { CompareBar } from "@/components/catalog/CompareBar";
 import { PackageCard } from "@/components/catalog/PackageCard";
 import { FILTER_KEYS, PackageFilters } from "@/components/catalog/PackageFilters";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/PageState";
 import type { Hospital, PackageSummary } from "@/lib/api";
+import { makePageContext } from "@/lib/assistant";
 import { toggleCode } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 
@@ -16,6 +18,7 @@ export function PackagesView() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  usePageContext(makePageContext("packages"));
 
   const filters = Object.fromEntries(FILTER_KEYS.map((k) => [k, params.get(k)]));
   const query = new URLSearchParams(FILTER_KEYS.flatMap((k) => (params.get(k) ? [[k, params.get(k)!]] : [])));

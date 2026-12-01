@@ -3,14 +3,17 @@
 import { Building2, MapPin, Phone, Stethoscope } from "lucide-react";
 import { useParams } from "next/navigation";
 
+import { usePageContext } from "@/components/assistant/usePageContext";
 import { PackageCard } from "@/components/catalog/PackageCard";
 import { PageHeader, SectionTitle } from "@/components/PageHeader";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/PageState";
 import type { HospitalDetail } from "@/lib/api";
+import { makePageContext } from "@/lib/assistant";
 import { useApi } from "@/lib/useApi";
 
 export function HospitalDetailView() {
   const { code } = useParams<{ code: string }>();
+  usePageContext(makePageContext("hospital", { code }));
   const { data: h, error, retry } = useApi<HospitalDetail>(`/hospitals/${encodeURIComponent(code)}`);
 
   if (error) return <ErrorState message={error.message} onRetry={error.status === 404 ? undefined : retry} />;

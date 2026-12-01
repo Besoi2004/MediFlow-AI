@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { usePageContext } from "@/components/assistant/usePageContext";
 import { BookingCard } from "@/components/booking/BookingCard";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/PageState";
@@ -13,11 +14,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { api, ApiError, type Booking } from "@/lib/api";
 import { formatDateTimeVN, isUpcoming, orderBookings } from "@/lib/format";
 import { loginHref } from "@/lib/nav";
+import { makePageContext } from "@/lib/assistant";
 import { useApi } from "@/lib/useApi";
 
 export function BookingsView() {
   const router = useRouter();
   const newId = Number(useSearchParams().get("new"));
+  usePageContext(makePageContext("bookings"));
   const { data, error, retry, mutate } = useApi<Booking[]>("/bookings");
   const [target, setTarget] = useState<Booking | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);

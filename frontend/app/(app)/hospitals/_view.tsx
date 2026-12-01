@@ -2,12 +2,14 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { usePageContext } from "@/components/assistant/usePageContext";
 import { HospitalCard } from "@/components/catalog/HospitalCard";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/PageState";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Hospital } from "@/lib/api";
 import { CITY_OPTIONS } from "@/lib/constants";
+import { makePageContext } from "@/lib/assistant";
 import { useApi } from "@/lib/useApi";
 
 const CITY_ITEMS = { all: "Tất cả", ...Object.fromEntries(CITY_OPTIONS.map((c) => [c, c])) };
@@ -15,6 +17,7 @@ const CITY_ITEMS = { all: "Tất cả", ...Object.fromEntries(CITY_OPTIONS.map((
 export function HospitalsView() {
   const router = useRouter();
   const city = useSearchParams().get("city");
+  usePageContext(makePageContext("hospitals"));
   const { data, error, retry } = useApi<Hospital[]>(city ? `/hospitals?city=${encodeURIComponent(city)}` : "/hospitals");
 
   return (

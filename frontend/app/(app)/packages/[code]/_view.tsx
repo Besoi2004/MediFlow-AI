@@ -4,6 +4,7 @@ import { Building2, CalendarPlus, CircleCheck, ClipboardList, ListChecks, MapPin
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
+import { usePageContext } from "@/components/assistant/usePageContext";
 import { CategoryIcon, PackageIcon } from "@/components/catalog/PackageIcon";
 import { Disclaimer } from "@/components/Disclaimer";
 import { PageHeader, SectionTitle } from "@/components/PageHeader";
@@ -13,10 +14,12 @@ import { buttonVariants } from "@/components/ui/button";
 import type { PackageDetail } from "@/lib/api";
 import { byCategory, CATEGORY_LABEL, TAG_LABEL } from "@/lib/constants";
 import { formatAudience, formatVnd, prepLines } from "@/lib/format";
+import { makePageContext } from "@/lib/assistant";
 import { useApi } from "@/lib/useApi";
 
 export function PackageDetailView() {
   const { code } = useParams<{ code: string }>();
+  usePageContext(makePageContext("package", { code }));
   const { data: pkg, error, retry } = useApi<PackageDetail>(`/packages/${encodeURIComponent(code)}`);
 
   if (error) return <ErrorState message={error.message} onRetry={error.status === 404 ? undefined : retry} />;

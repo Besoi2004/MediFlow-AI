@@ -6,6 +6,7 @@ import {
   type CompareData,
   type Conversation,
   type Hospital,
+  type PageContext,
   type PackageDetail,
   type PackageSummary,
   type Slot,
@@ -96,6 +97,19 @@ const BLOCK_TYPES = new Set<string>([
 
 export function isKnownBlock(b: { type: string }): b is Block {
   return BLOCK_TYPES.has(b.type);
+}
+
+// Ngữ cảnh trang gửi kèm tin nhắn. Mã lấy từ URL nên phải đúng định dạng mã (backend trả 422 với mã lạ, vì ngữ cảnh
+// được chèn vào prompt); mã sai thì coi như trang thường.
+const CODE_RE = /^[A-Za-z0-9-]{1,20}$/;
+
+export function makePageContext(page: PageContext["page"], opts: { code?: string; codes?: string[] } = {}): PageContext {
+  if (opts.code !== undefined) return CODE_RE.test(opts.code) ? { page, code: opts.code.toUpperCase() } : { page: "other" };
+  if (opts.codes !== undefined) {
+    const codes = opts.codes.filter((c) => CODE_RE.test(c)).map((c) => c.toUpperCase()).slice(0, 3);
+    return codes.length ? { page, codes } : { page };
+  }
+  return { page };
 }
 
 // Gemini hay viết markdown. Chỉ hiểu chữ đậm (**…**), gạch đầu dòng và tiêu đề; trả về đoạn chữ để render bằng

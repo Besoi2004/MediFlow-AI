@@ -69,10 +69,13 @@ def _page(page_context: dict | None) -> str | None:
     if not page_context:
         return None
     page, code, codes = page_context.get("page"), page_context.get("code"), page_context.get("codes") or []
+    # Trang đang xem thắng lịch sử chat: khách vừa nói về gói khác rồi chuyển trang thì "gói này" là gói trên trang.
     if page == "package" and code:
-        return f"Người dùng đang xem gói [{code}]. \"Gói này\" là gói [{code}]."
+        return (f"Người dùng đang xem trang gói [{code}]. \"Gói này\" luôn là gói [{code}], kể cả khi trước đó đã nói "
+                f"về gói khác; tra cứu gói [{code}] trước khi trả lời.")
     if page == "hospital" and code:
-        return f"Người dùng đang xem trang bệnh viện [{code}]. \"Bệnh viện này\" là bệnh viện mã {code}."
+        return (f"Người dùng đang xem trang bệnh viện mã {code}. \"Bệnh viện này\" luôn là bệnh viện mã {code}, kể cả "
+                "khi trước đó đã nói về bệnh viện khác.")
     if page == "compare" and codes:
         return f"Người dùng đang xem trang so sánh các gói {', '.join(f'[{c}]' for c in codes)}."
     return None

@@ -3,16 +3,19 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
+import { usePageContext } from "@/components/assistant/usePageContext";
 import { CompareTable } from "@/components/catalog/CompareTable";
 import { Disclaimer } from "@/components/Disclaimer";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/PageState";
 import { buttonVariants } from "@/components/ui/button";
 import type { CompareData } from "@/lib/api";
+import { makePageContext } from "@/lib/assistant";
 import { useApi } from "@/lib/useApi";
 
 export function CompareView() {
   const codes = useSearchParams().get("codes");
+  usePageContext(makePageContext("compare", { codes: codes?.split(",") ?? [] }));
   const { data, error, retry } = useApi<CompareData>(codes ? `/packages/compare?codes=${encodeURIComponent(codes)}` : null);
   const back = (
     <Link href="/packages" className="mf-link">

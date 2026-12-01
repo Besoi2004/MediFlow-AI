@@ -50,6 +50,13 @@ def test_red_flag_notes():
     assert "115" in prompt(conversation_flag="emergency")
 
 
+def test_page_context_wins_over_earlier_packages():
+    # Khách vừa nói về gói khác rồi chuyển trang: "gói này" là gói đang xem, không phải gói trong lịch sử chat
+    p = prompt(page_context={"page": "package", "code": "ALP-TQNAM"})
+    assert "kể cả khi trước đó đã nói về gói khác" in p
+    assert "kể cả khi trước đó đã nói về bệnh viện khác" in prompt(page_context={"page": "hospital", "code": "GAM"})
+
+
 def test_page_context():
     assert "[ALP-TQNAM]" in prompt(page_context={"page": "package", "code": "ALP-TQNAM"})
     assert "[ALP-CB01], [GAM-CB01]" in prompt(page_context={"page": "compare", "codes": ["ALP-CB01", "GAM-CB01"]})

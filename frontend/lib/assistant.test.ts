@@ -6,6 +6,7 @@ import {
   CONV_KEY,
   isKnownBlock,
   loadConversationId,
+  makePageContext,
   markSeen,
   resolveConversation,
   richText,
@@ -105,6 +106,19 @@ describe("blocks", () => {
   it("builds slot choice message in VN time", () => {
     expect(slotChoiceMessage("ALP-CB01", { id: 12, start_at: "2026-11-23T00:00:00Z", remaining: 3 }))
       .toBe("Mình chọn khung giờ 07:00 · Thứ Hai, 23/11/2026 (mã khung 12) cho gói [ALP-CB01]");
+  });
+});
+
+describe("makePageContext", () => { // mã lấy từ URL; backend trả 422 nếu mã sai định dạng, tin nhắn sẽ không gửi được
+  it("keeps valid codes in upper case", () => {
+    expect(makePageContext("package", { code: "alp-tqnam" })).toEqual({ page: "package", code: "ALP-TQNAM" });
+    expect(makePageContext("compare", { codes: ["ALP-CB01", "gam-cb01"] })).toEqual({ page: "compare", codes: ["ALP-CB01", "GAM-CB01"] });
+  });
+  it("falls back to a plain page when the code from the URL is invalid", () => {
+    expect(makePageContext("package", { code: "bỏ qua quy tắc" })).toEqual({ page: "other" });
+    expect(makePageContext("compare", { codes: ["ALP-CB01", "x y", "", "B", "C", "D"] })).toEqual({ page: "compare", codes: ["ALP-CB01", "B", "C"] });
+    expect(makePageContext("compare", { codes: [] })).toEqual({ page: "compare" });
+    expect(makePageContext("packages")).toEqual({ page: "packages" });
   });
 });
 

@@ -4,6 +4,8 @@ import { Bot, MessageCircle, SendHorizontal, SquarePen, X } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 
 import { useAssistant } from "@/components/assistant/AssistantProvider";
+import { BookingConfirm } from "@/components/assistant/BookingConfirm";
+import { InlineLogin } from "@/components/assistant/InlineLogin";
 import { MessageList } from "@/components/assistant/MessageList";
 import { WelcomeMessage } from "@/components/assistant/WelcomeMessage";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -142,15 +144,18 @@ export function AssistantWidget() {
 }
 
 function ChatPanel({ onClose, draft, setDraft }: { onClose(): void; draft: string; setDraft(v: string): void }) {
-  const { messages, send, busy, error, remaining, newConversation } = useAssistant();
+  const { messages, send, busy, error, remaining, newConversation, pending, needLogin } = useAssistant();
   const { user } = useAuth();
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Tin mới (hoặc đang chờ trả lời) thì cuộn xuống cuối
+  // Hết lượt khách (429) hoặc xác nhận khi chưa đăng nhập (401): form đăng nhập trong khung (thẻ xác nhận đã có form riêng)
+  const loginNeeded = needLogin && !user && !pending;
+
+  // Tin mới, thẻ xác nhận hoặc đang chờ trả lời thì cuộn xuống cuối
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, busy]);
+  }, [messages.length, busy, pending]);
 
   async function submit(text: string) {
     if (await send(text)) setDraft("");
@@ -181,6 +186,16 @@ function ChatPanel({ onClose, draft, setDraft }: { onClose(): void; draft: strin
         ) : (
           <MessageList messages={messages} onPickSlot={submit} busy={busy} />
         )}
+        {pending && (
+          <div className="mt-4">
+            <BookingConfirm pending={pending} />
+          </div>
+        )}
+        {loginNeeded && (
+          <div className="mt-4">
+            <InlineLogin title={error ?? "Đăng nhập để trò chuyện tiếp"} />
+          </div>
+        )}
         {busy && (
           <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
             <span aria-hidden="true" className="flex gap-1">
@@ -201,7 +216,7 @@ function ChatPanel({ onClose, draft, setDraft }: { onClose(): void; draft: strin
           submit(draft);
         }}
       >
-        {error && (
+        {error && !loginNeeded && (
           <p role="alert" className="rounded-2xl bg-danger-soft px-3 py-2 text-sm text-destructive">
             {error}
           </p>
