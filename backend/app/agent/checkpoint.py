@@ -28,3 +28,10 @@ def make_checkpointer(url: str) -> PostgresSaver:
 @lru_cache
 def get_checkpointer() -> PostgresSaver:
     return make_checkpointer(get_settings().database_url)
+
+
+def close_checkpointer() -> None:
+    """Tắt app: đóng pool kết nối của checkpoint nếu đã tạo (không tạo mới chỉ để đóng)."""
+    if get_checkpointer.cache_info().currsize:
+        get_checkpointer().conn.close()
+        get_checkpointer.cache_clear()

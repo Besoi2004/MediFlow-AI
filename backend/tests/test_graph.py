@@ -164,6 +164,7 @@ def test_postgres_checkpointer_resumes_in_new_graph(engine, ctx, make_slot, cust
     ctx.user_id = customer.id
     g2 = build_graph(FakeToolModel(messages=iter(msgs[1:])), saver)  # graph mới, cùng checkpoint
     out = g2.invoke(Command(resume={"approved": True}), cfg, context=ctx)
+    saver.conn.close()  # pool của checkpoint: không để luồng treo sau test
     assert "booked" in [b["type"] for b in out["blocks"]]
 
 

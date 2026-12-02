@@ -124,6 +124,7 @@ def _run(agent: CompiledStateGraph, conv: Conversation, db: Session, payload, ct
     """Chạy đồ thị; lỗi bất kỳ (Gemini 429/500/timeout...) thành câu xin lỗi. Trả (chữ, blocks, alerts, pending)."""
     try:
         out = agent.invoke(payload, _cfg(conv), context=ctx)
+        pending = _pending(agent, conv)  # đọc checkpoint cũng có thể lỗi (DB checkpoint mất kết nối)
     except Exception as e:  # noqa: BLE001
         log.warning("agent failed: %s", type(e).__name__)  # không log nội dung chat
         db.rollback()
@@ -133,7 +134,6 @@ def _run(agent: CompiledStateGraph, conv: Conversation, db: Session, payload, ct
             log.warning("agent cleanup failed: %s", type(e2).__name__)
             blocks, alerts = [], []
         return BUSY, blocks, alerts, None
-    pending = _pending(agent, conv)
     if pending is None:
         return message_text(out["messages"][-1]), out.get("blocks", []), out.get("alerts", []), None
     # Lượt dừng ở thẻ xác nhận không đi qua output_guard: kiểm chữ của LLM ở đây, sai thì dùng câu mẫu.
@@ -146,6 +146,18 @@ def abandon_pending(agent: CompiledStateGraph, conv) -> None:
     conv chỉ cần thuộc tính id (= thread_id)."""
     if _pending(agent, conv) is not None:
         _close_turn(agent, conv, tool_note=_NOT_RUN, booking_note=_LEFT_PENDING, reply=None)
+
+
+_ALWAYS_SHOWN = {"disclaimer", "see_doctor", "urgent"}  # khối code tự gắn cuối lượt: lượt nào cũng hiện lại
+
+
+def _new_blocks(db: Session, conv: Conversation, blocks: list[dict]) -> list[dict]:
+    """Lượt xác nhận: blocks trong state gồm cả khối của lượt đang chờ (vd. khung giờ) đã hiện ở tin trước; chỉ giữ
+    khối mới (thẻ "đã đặt") và các khối code tự gắn."""
+    last = db.scalar(select(ChatMessage.blocks).where(ChatMessage.conversation_id == conv.id,
+                                                      ChatMessage.role == "assistant").order_by(ChatMessage.id.desc()).limit(1))
+    shown = last or []
+    return [b for b in blocks if b.get("type") in _ALWAYS_SHOWN or b not in shown]
 
 
 def _save_alerts(db: Session, conv: Conversation, alerts: list[dict], user_id: int | None,
@@ -180,7 +192,10 @@ def send_message(db: Session, agent: CompiledStateGraph, conv: Conversation, *, 
     clean = redact(text.strip())
     asked = _save(db, conv, "user", clean, page_context=page_context)
 
-    abandon_pending(agent, conv)
+    try:
+        abandon_pending(agent, conv)
+    except Exception as e:  # noqa: BLE001 - checkpoint lỗi: tin của khách đã lưu, lượt dưới sẽ trả câu xin lỗi
+        log.warning("abandon pending failed: %s", type(e).__name__)
     ctx = agent_context(db, user, embeddings)
     user_context = {"age": ctx.user_age, "gender": ctx.user_gender}
     answer, blocks, alerts, pending = _run(agent, conv, db, turn_input(clean, user_context, page_context), ctx)
@@ -199,6 +214,7 @@ def confirm(db: Session, agent: CompiledStateGraph, conv: Conversation, *, appro
         raise ChatError("no_pending")
     ctx = agent_context(db, user, embeddings)
     answer, blocks, alerts, pending = _run(agent, conv, db, Command(resume={"approved": approved}), ctx)
+    blocks = _new_blocks(db, conv, blocks)
     _save_alerts(db, conv, alerts, user.id, skip=_alerts_this_turn(db, conv))
     replied = _save(db, conv, "assistant", answer, blocks=blocks)
     return TurnOut(messages=[MessageOut.model_validate(replied)], pending_confirmation=pending,

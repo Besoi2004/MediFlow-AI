@@ -17,6 +17,7 @@ import {
   markSeen,
   MAX_MESSAGE_LENGTH,
   MOBILE_QUERY,
+  needsLogin,
   safeStorage,
   shouldAutoOpen,
   takeAsk,
@@ -44,19 +45,22 @@ export function AssistantWidget() {
   const mobile = useMediaQuery(MOBILE_QUERY);
   const [bubble, setBubble] = useState(false);
   const [draft, setDraft] = useState("");
+  // Khách tự bấm mở thì đặt con trỏ vào ô nhập; tự mở lần đầu thì không (khỏi bật bàn phím, khỏi giật focus)
+  const [focusInput, setFocusInput] = useState(false);
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
   // Trang chủ mở trợ lý bằng /packages?tro-ly=1 (kèm câu hỏi đã cất, hoặc ?hoi=). Trả true khi đã mở theo link.
   // Effect event: đọc send mới nhất (send đổi theo ngữ cảnh trang) mà effect mount không phải chạy lại.
   const openFromLink = useEffectEvent(() => {
     const url = new URL(window.location.href);
-    const req = urlRequest(url.searchParams);
-    if (!req) return false;
+    if (!urlRequest(url.searchParams)) return false;
+    const req = urlRequest(url.searchParams, takeAsk(safeStorage("session"), Date.now()))!;
     url.searchParams.delete("tro-ly");
     url.searchParams.delete("hoi");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     markSeen(safeStorage());
     setOpen(true);
-    const text = takeAsk(safeStorage("session")) ?? req.send;
-    if (text) send(text);
+    if (req.send) send(req.send);
     else if (req.prefill) setDraft(req.prefill);
     return true;
   });
@@ -80,16 +84,25 @@ export function AssistantWidget() {
 
   const close = useCallback(() => {
     markSeen(safeStorage());
+    returnFocus.current = open;
     setBubble(false);
     setOpen(false);
-  }, [setOpen]);
+  }, [open, setOpen]);
+
+  // Đóng panel thì trả focus về nút trợ lý (nút bị ẩn lúc panel mở trên màn hình rộng)
+  useEffect(() => {
+    if (open || !returnFocus.current) return;
+    returnFocus.current = false;
+    fabRef.current?.focus();
+  }, [open]);
 
   const openPanel = () => {
     setBubble(false);
+    setFocusInput(true);
     setOpen(true);
   };
 
-  const panel = <ChatPanel onClose={close} draft={draft} setDraft={setDraft} />;
+  const panel = <ChatPanel onClose={close} draft={draft} setDraft={setDraft} autoFocus={focusInput} />;
 
   return (
     <>
@@ -111,6 +124,7 @@ export function AssistantWidget() {
             </div>
           )}
           <button
+            ref={fabRef}
             type="button"
             onClick={openPanel}
             aria-label="Mở trợ lý MediFlow"
@@ -137,6 +151,7 @@ export function AssistantWidget() {
         open && (
           <section
             aria-label="Trợ lý MediFlow"
+            onKeyDown={(e) => e.key === "Escape" && close()}
             className="fixed right-[var(--fab-offset)] bottom-[var(--fab-offset)] z-40 flex h-[min(560px,calc(100dvh-2*var(--fab-offset)))] w-[380px] max-w-[calc(100vw-2*var(--fab-offset))] flex-col overflow-hidden rounded-3xl border bg-background shadow-pop"
           >
             {panel}
@@ -147,14 +162,27 @@ export function AssistantWidget() {
   );
 }
 
-function ChatPanel({ onClose, draft, setDraft }: { onClose(): void; draft: string; setDraft(v: string): void }) {
-  const { messages, send, busy, error, remaining, newConversation, pending, needLogin } = useAssistant();
+function ChatPanel({ onClose, draft, setDraft, autoFocus }: {
+  onClose(): void;
+  draft: string;
+  setDraft(v: string): void;
+  autoFocus: boolean;
+}) {
+  const { messages, send, busy, error, notice, remaining, newConversation, pending, needLogin } = useAssistant();
   const { user } = useAuth();
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Hết lượt khách (429) hoặc xác nhận khi chưa đăng nhập (401): form đăng nhập trong khung (thẻ xác nhận đã có form riêng)
-  const loginNeeded = needLogin && !user && !pending;
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus();
+  }, [autoFocus]);
+
+  // Form đăng nhập trong khung: hết lượt khách, 429, hoặc hết phiên (thẻ xác nhận đã có form riêng)
+  const outOfTurns = !user && remaining === 0;
+  const loginNeeded = needsLogin({ needLogin, loggedIn: !!user, remaining, pending: !!pending });
+  const loginTitle = error ?? (outOfTurns
+    ? "Bạn đã dùng hết lượt hôm nay khi chưa đăng nhập. Đăng nhập để trò chuyện tiếp"
+    : "Đăng nhập để trò chuyện tiếp");
 
   // Tin mới, thẻ xác nhận hoặc đang chờ trả lời thì cuộn xuống cuối
   useEffect(() => {
@@ -197,7 +225,7 @@ function ChatPanel({ onClose, draft, setDraft }: { onClose(): void; draft: strin
         )}
         {loginNeeded && (
           <div className="mt-4">
-            <InlineLogin title={error ?? "Đăng nhập để trò chuyện tiếp"} />
+            <InlineLogin title={loginTitle} />
           </div>
         )}
         {busy && (
@@ -225,6 +253,11 @@ function ChatPanel({ onClose, draft, setDraft }: { onClose(): void; draft: strin
             {error}
           </p>
         )}
+        {notice && (
+          <p role="status" className="rounded-2xl bg-muted px-3 py-2 text-sm text-muted-foreground">
+            {notice}
+          </p>
+        )}
         <div className="flex items-end gap-2">
           <label htmlFor="assistant-input" className="sr-only">
             Tin nhắn cho trợ lý
@@ -235,6 +268,7 @@ function ChatPanel({ onClose, draft, setDraft }: { onClose(): void; draft: strin
             rows={1}
             value={draft}
             maxLength={MAX_MESSAGE_LENGTH}
+            disabled={outOfTurns}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -242,10 +276,10 @@ function ChatPanel({ onClose, draft, setDraft }: { onClose(): void; draft: strin
                 submit(draft);
               }
             }}
-            placeholder="Hỏi về gói khám, đặt lịch…"
-            className="max-h-32 min-h-11 flex-1 resize-none rounded-3xl border border-input bg-background px-4 py-2.5 text-base text-ink [field-sizing:content] placeholder:text-muted-foreground focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
+            placeholder={outOfTurns ? "Đăng nhập để hỏi tiếp" : "Hỏi về gói khám, đặt lịch…"}
+            className="max-h-32 min-h-11 flex-1 resize-none rounded-3xl border border-input bg-background px-4 py-2.5 text-base text-ink [field-sizing:content] placeholder:text-muted-foreground focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none disabled:opacity-60"
           />
-          <Button type="submit" size="icon" disabled={busy || !draft.trim()} aria-label="Gửi">
+          <Button type="submit" size="icon" disabled={busy || outOfTurns || !draft.trim()} aria-label="Gửi">
             <SendHorizontal aria-hidden="true" />
           </Button>
         </div>

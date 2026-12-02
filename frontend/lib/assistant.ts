@@ -187,7 +187,8 @@ export function slotChoiceMessage(packageCode: string, slot: Slot): string {
   return `Mình chọn khung giờ ${formatDateTimeVN(slot.start_at)} (mã khung ${slot.id}) cho gói [${packageCode}]`;
 }
 
-// Hội thoại đã lưu không còn (404: của người khác, hoặc DB vừa reset) thì âm thầm tạo mới (Review Focus 2).
+// Hội thoại đã lưu không dùng được nữa thì âm thầm tạo mới (Review Focus 2): 404 (của người khác, DB vừa reset)
+// hoặc 422 (id trong localStorage bị hỏng, không phải UUID).
 export async function resolveConversation(
   savedId: string | null,
   fetchConv: (id: string) => Promise<Conversation>,
@@ -197,33 +198,57 @@ export async function resolveConversation(
   try {
     return await fetchConv(savedId);
   } catch (e) {
-    if (e instanceof ApiError && e.status === 404) return createConv();
+    if (e instanceof ApiError && (e.status === 404 || e.status === 422)) return createConv();
     throw e;
   }
 }
 
+// Form đăng nhập trong khung chat: sau 429 hoặc hết phiên (needLogin), hoặc khách vừa dùng hết lượt (remaining 0)
+// để khỏi phải gửi thêm một tin thất bại. Không hiện cho người đã đăng nhập, và không chồng lên thẻ xác nhận
+// (thẻ đó có form riêng).
+export function needsLogin(s: { needLogin: boolean; loggedIn: boolean; remaining: number | null; pending: boolean }): boolean {
+  return !s.loggedIn && !s.pending && (s.needLogin || s.remaining === 0);
+}
+
 // Ô "Hỏi trợ lý" ở trang chủ cất câu hỏi vào sessionStorage rồi mở /packages?tro-ly=1: câu hỏi không nằm trên URL
-// (lịch sử, nhật ký máy chủ), và trang lạ không ghi được vào đây. Đọc một lần rồi xóa.
+// (lịch sử, nhật ký máy chủ), và trang lạ không ghi được vào đây. Đọc một lần rồi xóa; câu cất quá 1 phút
+// (gõ rồi bỏ dở) thì bỏ, không tự gửi ở lần mở trợ lý sau.
 export const ASK_KEY = "mediflow.assistant_ask";
 export const ASK_PAGE = "/packages?tro-ly=1";
+const ASK_MAX_AGE_MS = 60_000;
 
-export function takeAsk(s: KVStore | null): string | null {
+export function saveAsk(s: KVStore | null, text: string, now: number): boolean {
   try {
-    const text = s?.getItem(ASK_KEY)?.trim().slice(0, MAX_MESSAGE_LENGTH) || null;
+    if (!s) return false;
+    s.setItem(ASK_KEY, JSON.stringify({ text, at: now }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function takeAsk(s: KVStore | null, now: number): string | null {
+  try {
+    const raw = s?.getItem(ASK_KEY);
     s?.removeItem(ASK_KEY);
-    return text;
+    if (!raw) return null;
+    const { text, at } = JSON.parse(raw) as { text?: unknown; at?: unknown };
+    if (typeof text !== "string" || typeof at !== "number" || now - at > ASK_MAX_AGE_MS) return null;
+    return text.trim().slice(0, MAX_MESSAGE_LENGTH) || null;
   } catch {
     return null;
   }
 }
 
 // Trang chủ (bộ kit, không có khung chat) mở trợ lý bằng link /packages?tro-ly=1&hoi=...
-// Chỉ tự gửi câu gợi ý viết sẵn; câu khác chỉ điền sẵn, để link từ trang lạ không gửi được tin thay khách.
+// Chỉ tự gửi câu gợi ý viết sẵn hoặc câu vừa gõ ở trang chủ (asked, từ sessionStorage); câu khác trên URL chỉ điền
+// sẵn, để link từ trang lạ không gửi được tin thay khách. Câu gợi ý khách vừa bấm thắng câu hỏi cất từ trước.
 export type UrlRequest = { open: true; send?: string; prefill?: string };
 
-export function urlRequest(params: URLSearchParams): UrlRequest | null {
+export function urlRequest(params: URLSearchParams, asked: string | null = null): UrlRequest | null {
   if (params.get("tro-ly") !== "1") return null;
   const text = (params.get("hoi") ?? "").trim().slice(0, MAX_MESSAGE_LENGTH);
-  if (!text) return { open: true };
-  return SUGGESTIONS.includes(text) ? { open: true, send: text } : { open: true, prefill: text };
+  if (SUGGESTIONS.includes(text)) return { open: true, send: text };
+  if (asked) return { open: true, send: asked };
+  return text ? { open: true, prefill: text } : { open: true };
 }

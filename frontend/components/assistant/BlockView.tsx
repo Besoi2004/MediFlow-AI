@@ -70,6 +70,7 @@ export function BlockView({ block, onPickSlot, busy }: { block: Block; onPickSlo
         </div>
       );
     case "slots":
+      if (block.slots.length === 0) return <Note>Không còn khung giờ trống trong 14 ngày tới.</Note>;
       return (
         <div className="rounded-2xl border bg-card p-3">
           <SlotPicker

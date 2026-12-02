@@ -9,11 +9,13 @@ import {
   EMPTY_CHAT,
   isKnownBlock,
   isLinkClick,
+  needsLogin,
   loadConversationId,
   makePageContext,
   markSeen,
   resolveConversation,
   richText,
+  saveAsk,
   saveConversationId,
   SEEN_KEY,
   shouldAutoOpen,
@@ -94,6 +96,12 @@ describe("resolveConversation", () => { // Review Focus 2
     expect((await resolveConversation(null, fetchConv, async () => conv("n"))).id).toBe("n");
     expect(fetchConv).not.toHaveBeenCalled();
   });
+  it("creates new when the saved id is malformed (422)", async () => { // id hỏng trong localStorage: không kẹt lỗi
+    const got = await resolveConversation("khong-phai-uuid", async () => {
+      throw new ApiError(422, "Dữ liệu không hợp lệ");
+    }, async () => conv("new"));
+    expect(got.id).toBe("new");
+  });
   it("rethrows other errors", async () => {
     await expect(resolveConversation("x", async () => {
       throw new ApiError(0, "mạng");
@@ -146,6 +154,20 @@ describe("chatReducer", () => { // dữ liệu chat của AssistantProvider
   });
 });
 
+describe("needsLogin", () => { // form đăng nhập trong khung chat
+  const base = { needLogin: false, loggedIn: false, remaining: 5, pending: false };
+  it("shows for a guest who used every turn, before another send fails", () => {
+    expect(needsLogin({ ...base, remaining: 0 })).toBe(true);
+    expect(needsLogin(base)).toBe(false);
+  });
+  it("shows after a 429 or an expired session, never for a logged-in user or under a booking card", () => {
+    expect(needsLogin({ ...base, needLogin: true })).toBe(true);
+    expect(needsLogin({ ...base, needLogin: true, loggedIn: true })).toBe(false);
+    expect(needsLogin({ ...base, remaining: 0, pending: true })).toBe(false); // thẻ xác nhận đã có form riêng
+    expect(needsLogin({ ...base, remaining: null })).toBe(false);
+  });
+});
+
 describe("isLinkClick", () => { // điện thoại: bấm link trong khung chat toàn màn hình thì đóng khung để thấy trang mới
   const el = (link: boolean) => ({ closest: (sel: string) => (sel === "a[href]" && link ? {} : null) });
   it("detects clicks on or inside links", () => {
@@ -187,25 +209,38 @@ describe("richText", () => { // Gemini hay viết markdown: chỉ hiểu chữ �
   });
 });
 
-describe("takeAsk", () => { // ô "Hỏi trợ lý" ở trang chủ cất câu hỏi vào sessionStorage rồi chuyển trang
+describe("saveAsk / takeAsk", () => { // ô "Hỏi trợ lý" ở trang chủ cất câu hỏi vào sessionStorage rồi chuyển trang
   it("reads the question once", () => {
     const s = memory();
-    s.setItem(ASK_KEY, "  gói tim mạch ở Đà Nẵng  ");
-    expect(takeAsk(s)).toBe("gói tim mạch ở Đà Nẵng");
-    expect(takeAsk(s)).toBeNull();
+    saveAsk(s, "  gói tim mạch ở Đà Nẵng  ", 1000);
+    expect(takeAsk(s, 2000)).toBe("gói tim mạch ở Đà Nẵng");
+    expect(takeAsk(s, 2000)).toBeNull();
+  });
+  it("drops a question left behind long ago", () => { // gõ ở trang chủ rồi bỏ dở: không được tự gửi ở lần mở sau
+    const s = memory();
+    saveAsk(s, "câu hỏi cũ", 1000);
+    expect(takeAsk(s, 1000 + 61_000)).toBeNull();
+    expect(s.getItem(ASK_KEY)).toBeNull();
   });
   it("caps length and never throws", () => {
     const s = memory();
-    s.setItem(ASK_KEY, "x".repeat(3000));
-    expect(takeAsk(s)).toHaveLength(2000);
-    expect(takeAsk(broken)).toBeNull();
-    expect(takeAsk(null)).toBeNull();
+    saveAsk(s, "x".repeat(3000), 0);
+    expect(takeAsk(s, 0)).toHaveLength(2000);
+    s.setItem(ASK_KEY, "không phải JSON");
+    expect(takeAsk(s, 0)).toBeNull();
+    expect(takeAsk(broken, 0)).toBeNull();
+    expect(takeAsk(null, 0)).toBeNull();
+    expect(saveAsk(broken, "x", 0)).toBe(false);
   });
 });
 
 describe("urlRequest", () => { // trang chủ mở trợ lý bằng /packages?tro-ly=1&hoi=...
   it("sends a known suggestion", () => {
     expect(urlRequest(new URLSearchParams({ "tro-ly": "1", hoi: SUGGESTIONS[0] }))).toEqual({ open: true, send: SUGGESTIONS[0] });
+  });
+  it("sends the question asked on the home page, but a clicked suggestion wins", () => {
+    expect(urlRequest(new URLSearchParams({ "tro-ly": "1" }), "gói tim mạch")).toEqual({ open: true, send: "gói tim mạch" });
+    expect(urlRequest(new URLSearchParams({ "tro-ly": "1", hoi: SUGGESTIONS[1] }), "câu hỏi cũ")).toEqual({ open: true, send: SUGGESTIONS[1] });
   });
   it("only prefills free text", () => {
     expect(urlRequest(new URLSearchParams({ "tro-ly": "1", hoi: "  gói tim mạch  " }))).toEqual({ open: true, prefill: "gói tim mạch" });

@@ -1,11 +1,22 @@
 """Tạo FastAPI app và gắn các router dưới /api."""
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.agent.checkpoint import close_checkpointer
 from app.api import auth, bookings, chat, consultant, hospitals, packages
 
-app = FastAPI(title="MediFlow API")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    yield
+    close_checkpointer()  # đóng pool kết nối của checkpoint (nếu trợ lý đã được dùng)
+
+
+app = FastAPI(title="MediFlow API", lifespan=lifespan)
 
 _MESSAGES = {
     "missing": "Bắt buộc",

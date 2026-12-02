@@ -4,6 +4,7 @@ import { Building2, CalendarClock, Check, CircleAlert } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useState } from "react";
 
+import { usePageContext } from "@/components/assistant/usePageContext";
 import { BookingSummary } from "@/components/booking/BookingSummary";
 import { SlotPicker } from "@/components/booking/SlotPicker";
 import { Disclaimer } from "@/components/Disclaimer";
@@ -11,6 +12,7 @@ import { PageHeader, SectionTitle } from "@/components/PageHeader";
 import { ErrorState, PageSkeleton } from "@/components/PageState";
 import { Button } from "@/components/ui/button";
 import { api, ApiError, type Booking, type PackageDetail, type Slot } from "@/lib/api";
+import { makePageContext } from "@/lib/assistant";
 import { datePartsVN } from "@/lib/format";
 import { loginHref } from "@/lib/nav";
 import { useApi } from "@/lib/useApi";
@@ -24,6 +26,7 @@ function shortWhen(iso: string) {
 
 export function BookView() {
   const { code } = useParams<{ code: string }>();
+  usePageContext(makePageContext("package", { code })); // đang đặt gói này: "gói này" là gói đang đặt
   const router = useRouter();
   const pkg = useApi<PackageDetail>(`/packages/${encodeURIComponent(code)}`);
   const slots = useApi<Slot[]>(`/packages/${encodeURIComponent(code)}/slots`);

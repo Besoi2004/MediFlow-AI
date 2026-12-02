@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 
 import {
-  ASK_KEY,
   ASK_PAGE,
   AUTO_OPEN_DELAY_MS,
   markSeen,
   MAX_MESSAGE_LENGTH,
   safeStorage,
+  saveAsk,
   shouldAutoOpen,
   SUGGESTIONS,
   WELCOME,
@@ -25,13 +25,7 @@ const suggestionHref = (s: string) => `/packages?tro-ly=1&hoi=${encodeURICompone
 export function HomeAskAssistant() {
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     const text = String(new FormData(e.currentTarget).get("hoi") ?? "").trim();
-    const s = safeStorage("session");
-    if (!text || !s) return;
-    try {
-      s.setItem(ASK_KEY, text);
-    } catch {
-      return;
-    }
+    if (!text || !saveAsk(safeStorage("session"), text, Date.now())) return;
     e.preventDefault();
     window.location.assign(ASK_PAGE);
   }
@@ -75,7 +69,7 @@ export function HomeAssistantLauncher() {
   return (
     <div className="mf-fab-wrap">
       {hello && (
-        <div className="mf-hello" role="dialog" aria-label="Lời chào của trợ lý MediFlow">
+        <section className="mf-hello" aria-label="Lời chào của trợ lý MediFlow">
           <button className="mf-hello__close" type="button" aria-label="Đóng lời chào" onClick={dismiss}>
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
               <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -89,7 +83,7 @@ export function HomeAssistantLauncher() {
               </a>
             ))}
           </div>
-        </div>
+        </section>
       )}
       <a className="mf-fab" href={ASK_PAGE} aria-label="Mở trợ lý MediFlow">
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">

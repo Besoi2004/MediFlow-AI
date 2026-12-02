@@ -35,6 +35,11 @@ describe("BlockView", () => {
     expect(renderToStaticMarkup(<BlockView block={booked} onPickSlot={() => {}} />)).toContain("Xem chuẩn bị");
     expect(renderToStaticMarkup(<BlockView block={booked} />)).not.toContain("Xem chuẩn bị");
   });
+  it("says there are no free times instead of an empty box", () => {
+    const html = renderToStaticMarkup(<BlockView block={{ ...slots, slots: [] }} onPickSlot={() => {}} />);
+    expect(html).toContain("Không còn khung giờ trống");
+    expect(html).not.toContain("<fieldset");
+  });
   it("shows sources and errors as plain text", () => {
     expect(renderToStaticMarkup(<BlockView block={{ type: "sources", items: [{ source: "a.md", title: "Nhịn ăn" }] }} />)).toContain("Nhịn ăn");
     expect(renderToStaticMarkup(<BlockView block={{ type: "error", message: "Khung giờ đã hết chỗ" }} />)).toContain("Khung giờ đã hết chỗ");

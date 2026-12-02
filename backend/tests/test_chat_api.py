@@ -269,3 +269,45 @@ def test_abandoned_booking_note_only_on_booking_call(customer_client, catalog, a
     say(customer_client, cid, "khoan đã")
     notes = {m.tool_call_id: m.content for m in model.calls[-1]["messages"] if isinstance(m, ToolMessage)}
     assert "chưa được đặt" in notes["c1"] and "chưa được đặt" not in notes["c2"]
+
+
+# ---- Lỗi nhỏ còn lại từ review Kế hoạch 4 ----
+
+def test_nul_character_rejected_without_llm(client, catalog, agent_with, db):  # trước đây: psycopg DataError → 500
+    model = agent_with()
+    cid = new_conv(client)
+    r = say(client, cid, "xin\x00chào")
+    assert r.status_code == 422 and r.json()["errors"][0]["message"] == "Tin nhắn có ký tự không hợp lệ"
+    assert model.calls == [] and db.scalar(select(func.count(ChatMessage.id))) == 0
+
+
+def test_confirm_turn_does_not_repeat_earlier_blocks(customer_client, catalog, agent_with, make_slot):
+    slot = make_slot("ALP", tomorrow_at(7))
+    agent_with(ai_tool("get_available_slots", package_code="ALP-CB01"), _booking_call(slot),
+               AIMessage(content="Đã đặt [ALP-CB01]"))
+    cid = new_conv(customer_client)
+    pending_turn = say(customer_client, cid, "đặt ALP-CB01 sớm nhất").json()["messages"][-1]
+    assert [b["type"] for b in pending_turn["blocks"]] == ["slots", "disclaimer"]
+    ok = customer_client.post(f"/api/conversations/{cid}/confirm", json={"approved": True}).json()
+    assert [b["type"] for b in ok["messages"][0]["blocks"]] == ["booked", "disclaimer"]  # khung giờ đã hiện ở lượt trước
+
+
+class _BrokenAgent:
+    """Checkpoint (Postgres) không đọc được: mọi thao tác với đồ thị đều lỗi."""
+
+    def get_state(self, *a, **k):
+        raise RuntimeError("checkpoint down")
+
+    invoke = update_state = get_state
+
+
+def test_send_survives_checkpoint_errors(customer, catalog, db):  # trước đây: 500 sau khi đã lưu tin của khách
+    from langchain_core.embeddings import DeterministicFakeEmbedding
+
+    from app.services.chat import BUSY, create_conversation, send_message
+
+    conv = create_conversation(db, user=customer, guest_id=None)
+    out = send_message(db, _BrokenAgent(), conv, text="xin chào", page_context=None, user=customer, guest_id=None,
+                       embeddings=DeterministicFakeEmbedding(size=768))
+    assert out.messages[-1].text == BUSY
+    assert db.scalar(select(func.count(ChatMessage.id)).where(ChatMessage.role == "user")) == 1

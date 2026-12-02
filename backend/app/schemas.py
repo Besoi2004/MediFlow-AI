@@ -196,6 +196,7 @@ class ChecklistItem(BaseModel):
 
 _CODE = r"^[A-Za-z0-9-]{1,20}$"  # chỉ ký tự của mã: page_context được chèn vào prompt nên không nhận chữ tự do
 MAX_MESSAGE_LENGTH = 2000
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
 class PageContext(BaseModel):
@@ -211,6 +212,9 @@ class MessageIn(BaseModel):
     @field_validator("text")
     @classmethod
     def _text_length(cls, v: str) -> str:
+        # Ký tự điều khiển (NUL...) Postgres không lưu được trong text; xuống dòng và tab thì giữ
+        if _CONTROL.search(v):
+            raise ValueError("Tin nhắn có ký tự không hợp lệ")
         v = v.strip()
         if not 1 <= len(v) <= MAX_MESSAGE_LENGTH:
             raise ValueError("Tin nhắn trống hoặc quá dài")
