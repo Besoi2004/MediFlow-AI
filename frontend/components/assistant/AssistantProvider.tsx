@@ -180,6 +180,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
       if (epoch !== epochRef.current) throw new Stale();
       dispatch({ type: "sent", turn });
       setNeedLogin(false);
+      setQuickOpen(false); // khách gõ tin thường thay vì điền bước 1: form bước 1 không nằm lại
       return true;
     } catch (e) {
       if (e instanceof Stale) return false; // đã đổi tài khoản: chat của người trước đã bị xóa
@@ -257,7 +258,8 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
       if (epoch !== epochRef.current) throw new Stale();
       dispatch({ type: "sent", turn });
       setNeedLogin(false);
-      if (cmd.action === "search") setQuickOpen(false);
+      // Lệnh nào xong cũng đóng bước 1: tìm gói từ form, hay bấm nút của tin cũ trong lúc form còn mở
+      setQuickOpen(false);
     } catch (e) {
       if (e instanceof Stale || epoch !== epochRef.current) return;
       const err = errorOf(e);

@@ -199,6 +199,30 @@ describe("AssistantProvider", () => {
     expect(A.quickOpen).toBe(false);
   });
 
+  it("đang mở bước 1 mà bấm nút của tin cũ hay gõ tin thường thì bước 1 đóng; gửi lỗi thì giữ", async () => {
+    let fail = false;
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === "/conversations") return conv("c1");
+      if (fail) throw new ApiError(500, "Máy chủ bận");
+      if (path === "/conversations/c1/quick") return quickTurn("Xem giờ trống", "Đây là các giờ còn trống");
+      if (path === "/conversations/c1/messages") return turn;
+      throw new Error(`lạ: ${path}`);
+    });
+    act(() => A.startQuick());
+    await act(async () => A.runQuick({ action: "slots", package_code: "ALP-CB01" }));
+    expect(A.quickOpen).toBe(false);
+
+    act(() => A.startQuick());
+    await act(async () => void (await A.send("gói nào rẻ nhất?")));
+    expect(A.quickOpen).toBe(false);
+
+    fail = true;
+    act(() => A.startQuick());
+    await act(async () => A.runQuick({ action: "slots", package_code: "ALP-CB01" }));
+    await act(async () => void (await A.send("gói nào rẻ nhất?")));
+    expect(A.quickOpen).toBe(true);
+  });
+
   it("closeQuick đóng bước 1", () => {
     act(() => A.startQuick());
     act(() => A.closeQuick());
