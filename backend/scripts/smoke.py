@@ -80,12 +80,15 @@ def check_booking(c: httpx.Client) -> None:
         raise StepFailed(f"hủy lịch xong trạng thái là {cancelled['status']}")
 
 
-def _quick(c: httpx.Client, conv_id: int, command: dict, remaining: int) -> list[dict]:
-    """Gửi một lệnh nút bấm, kiểm lệnh không trừ lượt chat, trả về các khối của lượt đó."""
-    turn = _json(c.post(f"/api/conversations/{conv_id}/quick", json=command))
+def _blocks(turn: dict, remaining: int) -> list[dict]:
+    """Kiểm lệnh không trừ lượt chat, trả về các khối của lượt đó."""
     if turn["remaining_today"] != remaining:
         raise StepFailed("lệnh đặt khám nhanh bị trừ lượt chat")
     return [b for m in turn["messages"] for b in m["blocks"]]
+
+
+def _quick(c: httpx.Client, conv_id, command: dict, remaining: int) -> list[dict]:
+    return _blocks(_json(c.post(f"/api/conversations/{conv_id}/quick", json=command)), remaining)
 
 
 def _block(blocks: list[dict], kind: str, step: str) -> dict:
@@ -109,8 +112,19 @@ def check_quick_booking(c: httpx.Client) -> None:
         raise StepFailed(f"{SMOKE_PACKAGE} không có khung giờ trống")
     pick = {"package_code": SMOKE_PACKAGE, "slot_id": free[0]["id"]}
     _block(_quick(c, cid, {"action": "pick_slot", **pick}, remaining), "quick_confirm", "chọn giờ")
-    booked = _block(_quick(c, cid, {"action": "book", **pick}, remaining), "booked", "đặt lịch")
-    cancelled = _json(c.post(f"/api/bookings/{booked['booking']['id']}/cancel"))
+    turn = _json(c.post(f"/api/conversations/{cid}/quick", json={"action": "book", **pick}))
+    # Lấy id lịch ngay khi có, để mọi kiểm tra sau đó (kể cả lỗi) vẫn hủy được lịch vừa đặt.
+    booking_id = next((b["booking"]["id"] for m in turn["messages"] for b in m["blocks"]
+                       if b.get("type") == "booked" and isinstance(b.get("booking"), dict)
+                       and "id" in b["booking"]), None)
+    cancelled = None
+    try:
+        _block(_blocks(turn, remaining), "booked", "đặt lịch")
+    finally:  # luôn trả lại chỗ
+        if booking_id is not None:
+            cancelled = _json(c.post(f"/api/bookings/{booking_id}/cancel"))
+    if cancelled is None:
+        raise StepFailed("khối booked không có id lịch")
     if cancelled["status"] != "cancelled":
         raise StepFailed(f"hủy lịch xong trạng thái là {cancelled['status']}")
 
