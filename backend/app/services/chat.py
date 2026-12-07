@@ -120,13 +120,24 @@ def _close_turn(agent: CompiledStateGraph, conv: Conversation, *, tool_note: str
     return list(snap.values.get("blocks", [])), list(snap.values.get("alerts", []))
 
 
+def _error_summary(e: BaseException) -> str:
+    """Tên lỗi, kèm mã và thông báo của API Google nếu lỗi gốc có (key sai, vị trí không hỗ trợ, quota...).
+    Thông báo đó do Google viết, không chứa tin nhắn của khách."""
+    cause = e.__cause__
+    code = getattr(cause, "code", None)
+    if not isinstance(code, int):
+        return type(e).__name__
+    message = str(getattr(cause, "message", "") or "")[:200]
+    return f"{type(e).__name__} {code} {getattr(cause, 'status', '')}: {message}"
+
+
 def _run(agent: CompiledStateGraph, conv: Conversation, db: Session, payload, ctx: AgentContext) -> tuple[str, list, dict, dict | None]:
     """Chạy đồ thị; lỗi bất kỳ (Gemini 429/500/timeout...) thành câu xin lỗi. Trả (chữ, blocks, alerts, pending)."""
     try:
         out = agent.invoke(payload, _cfg(conv), context=ctx)
         pending = _pending(agent, conv)  # đọc checkpoint cũng có thể lỗi (DB checkpoint mất kết nối)
     except Exception as e:  # noqa: BLE001
-        log.warning("agent failed: %s", type(e).__name__)  # không log nội dung chat
+        log.warning("agent failed: %s", _error_summary(e))  # không log nội dung chat
         db.rollback()
         try:  # giữ khối và cảnh báo đã có (ví dụ thẻ "đã đặt", cờ đỏ của lớp 1) dù LLM lỗi
             blocks, alerts = _close_turn(agent, conv, tool_note=_FAILED_TOOL, reply=AIMessage(BUSY))

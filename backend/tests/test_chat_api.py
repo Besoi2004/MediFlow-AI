@@ -123,6 +123,25 @@ def test_llm_failure_returns_apology(client, catalog, agent_with, db):  # Review
     assert db.scalar(select(func.count(ChatMessage.id)).where(ChatMessage.role == "user")) == 1
 
 
+def test_llm_failure_logs_google_status_but_not_chat(client, catalog, agent_with, monkeypatch, caplog):
+    # Trên Render chỉ đọc được log: phải biết Gemini từ chối vì sao (key sai, vị trí, model...) mà không lộ tin nhắn.
+    from fakes import FakeToolModel
+    from google.genai.errors import ClientError
+    from langchain_google_genai.chat_models import GoogleInvalidRequestError
+
+    def refuse(self, *a, **k):
+        cause = ClientError(400, {"error": {"code": 400, "status": "FAILED_PRECONDITION",
+                                            "message": "User location is not supported for the API use."}})
+        raise GoogleInvalidRequestError("Error calling model 'm' (FAILED_PRECONDITION)") from cause
+
+    monkeypatch.setattr(FakeToolModel, "_generate", refuse)
+    agent_with()
+    with caplog.at_level("WARNING", logger="app.services.chat"):
+        say(client, new_conv(client), "tư vấn gói cho chuyện riêng tư")
+    assert "GoogleInvalidRequestError 400 FAILED_PRECONDITION: User location is not supported" in caplog.text
+    assert "riêng tư" not in caplog.text
+
+
 def test_failed_tool_turn_keeps_history_valid(client, catalog, agent_with, monkeypatch):
     model = agent_with(ai_tool("list_hospitals"), AIMessage(content="Chào bạn"))
 
