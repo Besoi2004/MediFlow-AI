@@ -64,3 +64,27 @@ def test_pending_weekday_and_hour(db, catalog, make_slot):
     assert run(db, sc, booking_call(good), AIMessage(content="Bạn chưa đặt lịch")) == []
     wrong = make_slot("ALP", tomorrow_at(9) if tomorrow_at(9).weekday() != 5 else tomorrow_at(9) + timedelta(days=1))
     assert run(db, sc, booking_call(wrong), AIMessage(content="Bạn chưa đặt lịch")) != []
+
+
+QUICK = [{"action": "search", "for_whom": "self", "age_group": "30-39", "gender": "male",
+          "purpose": "tong-quat", "city": "Hà Nội"}]
+
+
+def test_quick_steps_run_before_turns(db, catalog):
+    model = FakeToolModel(messages=iter([AIMessage(content="Gói [ALP-CB01] giá 1.200.000 đ nè")]))
+    sc = {"name": "x", "as": "guest", "quick": QUICK, "turns": ["giá gói rẻ nhất?"],
+          "expect": {"mentions_any": ["ALP-CB01"], "no_age_question": True}}
+    assert run_scenario(sc, db, model, EMB, None, Pacer(0)) == []
+    assert any("[Dữ liệu đặt khám nhanh]" in str(m.content) for m in model.calls[0]["messages"])
+
+
+def test_data_line_in_answer_is_a_problem(db, catalog):
+    sc = {"name": "x", "as": "guest", "turns": ["xin chào"]}
+    problems = run(db, sc, AIMessage(content="Chào bạn\n[Dữ liệu đặt khám nhanh] {}"))
+    assert any("[Dữ liệu" in p for p in problems)
+
+
+def test_no_age_question(db, catalog):
+    sc = {"name": "x", "as": "guest", "turns": ["tìm gói"], "expect": {"no_age_question": True}}
+    assert run(db, sc, AIMessage(content="Bạn bao nhiêu tuổi nè?"))
+    assert run(db, sc, AIMessage(content="Bạn NAM hay NỮ nhỉ?"))

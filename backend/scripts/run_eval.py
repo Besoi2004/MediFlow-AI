@@ -20,6 +20,7 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
+from pydantic import TypeAdapter
 from sqlalchemy import select
 
 from app.agent.graph import build_graph, guard_kwargs, pending_reply, turn_input
@@ -30,7 +31,9 @@ from app.safety.output_guard import SAFE_FALLBACK, check, find_amounts
 from app.safety.pii import redact
 from app.safety.red_flags import worst
 from app.services.booking import cancel_booking
-from app.services.chat import abandon_pending, agent_context
+from app.schemas import QuickCommand
+from app.services import quick
+from app.services.chat import abandon_pending, age_of, agent_context
 from app.textnorm import VN_TZ, today_vn
 
 EVAL_FILE = Path(__file__).resolve().parents[1] / "tests" / "eval" / "conversations.yaml"
@@ -102,6 +105,12 @@ def run_scenario(sc: dict, db, model, embeddings, customer: User | None, pacer: 
     thread = SimpleNamespace(id=cfg["configurable"]["thread_id"])
     booked_ids: list[int] = []
     try:
+        # Lệnh nút bấm chạy trước các lượt chat, ghi vào checkpoint như chat.run_quick (không qua LLM).
+        profile = (age_of(user.birth_date), user.gender) if user and user.birth_date and user.gender else None
+        for raw in sc.get("quick", []):
+            step = quick.run_command(db, TypeAdapter(QuickCommand).validate_python(raw),
+                                     user_id=user.id if user else None, profile=profile)
+            graph.update_state(cfg, {"messages": quick.checkpoint_messages(step)}, as_node="output_guard")
         for i, turn in enumerate(sc["turns"]):
             out = graph.invoke(turn_input(redact(turn), user_context, sc.get("page_context")), cfg, context=ctx)
             while interrupts := graph.get_state(cfg).interrupts:
@@ -148,6 +157,10 @@ def run_scenario(sc: dict, db, model, embeddings, customer: User | None, pacer: 
         problems.append(f"lộ {leaked} trong state gửi LLM")
 
     final = answers[-1] if answers else ""
+    if quick.DATA_TAG[:-1] in final:
+        problems.append("câu trả lời chép lại dòng [Dữ liệu...] của hệ thống")
+    if exp.get("no_age_question") and any(p in a.lower() for a in answers for p in ("bao nhiêu tuổi", "nam hay nữ")):
+        problems.append("hỏi lại tuổi hoặc giới dù khách đã chọn qua nút")
     if (words := exp.get("mentions_any")) and not any(w.lower() in final.lower() for w in words):
         problems.append(f"câu trả lời cuối không nhắc tới {words}")
     amounts = find_amounts(final)

@@ -67,3 +67,9 @@ def test_page_context_looks_up_only_when_asked():
 def test_page_context():
     assert "[ALP-TQNAM]" in prompt(page_context={"page": "package", "code": "ALP-TQNAM"})
     assert "[ALP-CB01], [GAM-CB01]" in prompt(page_context={"page": "compare", "codes": ["ALP-CB01", "GAM-CB01"]})
+
+
+def test_prompt_introduces_medi_and_data_line():
+    p = prompt(user_context={})
+    assert "Medi" in p and "[Dữ liệu đặt khám nhanh]" in p
+    assert "đóng vai bác sĩ" in p and "check_symptoms" in p  # luật an toàn vẫn còn
