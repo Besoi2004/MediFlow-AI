@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, type Conversation } from "@/lib/api";
-import { CONV_KEY } from "@/lib/assistant";
+import { CONV_KEY, INTRO_KEY } from "@/lib/assistant";
 
 // Trạng thái của AssistantProvider, chạy với api và useAuth giả (không gọi máy chủ)
 const { apiMock, auth } = vi.hoisted(() => ({
@@ -166,5 +166,109 @@ describe("AssistantProvider", () => {
     expect(A.pending).toBeNull();
     expect(A.error).toBeNull();
     expect(A.notice).toBe("Không có lịch nào đang chờ xác nhận");
+  });
+
+  const SEARCH = { action: "search" as const, for_whom: "self" as const, age_group: "30-39" as const, gender: "male" as const };
+  const quickTurn = (...texts: string[]) => ({
+    ...turn,
+    messages: texts.map((text) => ({ role: "assistant" as const, text, blocks: [], created_at: "x" })),
+  });
+  const quickCalls = () => apiMock.mock.calls.filter(([p]) => String(p).endsWith("/quick"));
+
+  it("runQuick gửi lệnh và thêm tin của lượt", async () => {
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === "/conversations") return conv("c1");
+      if (path === "/conversations/c1/quick") return quickTurn("Cho tôi · Nam", "Medi thấy 2 gói");
+      throw new Error(`lạ: ${path}`);
+    });
+    await act(async () => A.runQuick(SEARCH));
+    expect(apiMock.mock.calls).toContainEqual(["/conversations/c1/quick", { method: "POST", json: expect.objectContaining({ action: "search" }) }]);
+    expect(A.messages.map((m) => m.text)).toEqual(["Cho tôi · Nam", "Medi thấy 2 gói"]);
+  });
+
+  it("startQuick mở khung chat ở bước 1; tìm gói xong thì đóng bước 1", async () => {
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === "/conversations") return conv("c1");
+      if (path === "/conversations/c1/quick") return quickTurn("Medi thấy 2 gói");
+      throw new Error(`lạ: ${path}`);
+    });
+    act(() => A.startQuick());
+    expect(A.open).toBe(true);
+    expect(A.quickOpen).toBe(true);
+    await act(async () => A.runQuick(SEARCH));
+    expect(A.quickOpen).toBe(false);
+  });
+
+  it("closeQuick đóng bước 1", () => {
+    act(() => A.startQuick());
+    act(() => A.closeQuick());
+    expect(A.quickOpen).toBe(false);
+  });
+
+  it("mở khung chat thì đặt cờ đã thấy bảng giới thiệu", () => {
+    expect(localStorage.getItem(INTRO_KEY)).toBeNull();
+    act(() => A.setOpen(true));
+    expect(localStorage.getItem(INTRO_KEY)).not.toBeNull();
+  });
+
+  it("runQuick tạo lại cuộc trò chuyện khi gặp 404", async () => { // Review Focus 4
+    localStorage.setItem(CONV_KEY, "old");
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === "/conversations/old") return conv("old");
+      if (path === "/conversations/old/quick") throw new ApiError(404, "Không tìm thấy cuộc trò chuyện");
+      if (path === "/conversations") return conv("c2");
+      if (path === "/conversations/c2/quick") return quickTurn("Medi thấy 2 gói");
+      throw new Error(`lạ: ${path}`);
+    });
+    await act(async () => A.runQuick(SEARCH));
+    expect(quickCalls()).toHaveLength(2);
+    expect(A.conversation?.id).toBe("c2");
+    expect(A.error).toBeNull();
+    expect(A.messages.map((m) => m.text)).toEqual(["Medi thấy 2 gói"]);
+  });
+
+  it("runQuick bỏ qua lần bấm thứ hai khi đang bận", async () => { // Review Focus 1
+    const gate = deferred<ReturnType<typeof quickTurn>>();
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === "/conversations") return conv("c1");
+      if (path === "/conversations/c1/quick") return gate.promise;
+      throw new Error(`lạ: ${path}`);
+    });
+    await act(async () => {
+      const first = A.runQuick({ action: "book", package_code: "ALP-CB01", slot_id: 12 });
+      const second = A.runQuick({ action: "book", package_code: "ALP-CB01", slot_id: 12 });
+      gate.resolve(quickTurn("Đã đặt"));
+      await Promise.all([first, second]);
+    });
+    expect(quickCalls()).toHaveLength(1);
+  });
+
+  it("runQuick gặp 401 thì báo hết phiên", async () => {
+    auth.user = { id: 5, role: "customer" };
+    act(render);
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === "/conversations") return conv("c1");
+      if (path === "/conversations/c1/quick") throw new ApiError(401, "Vui lòng đăng nhập");
+      throw new Error(`lạ: ${path}`);
+    });
+    auth.refresh = vi.fn(async () => {
+      auth.user = null;
+      render();
+    });
+    act(render); // provider nhận bản refresh giả
+    await act(async () => A.runQuick(SEARCH));
+    expect(auth.refresh).toHaveBeenCalled();
+    expect(A.needLogin).toBe(true);
+    expect(A.error).toMatch(/hết hạn/);
+  });
+
+  it("runQuick báo lỗi khác bằng thông điệp của máy chủ", async () => {
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === "/conversations") return conv("c1");
+      if (path === "/conversations/c1/quick") throw new ApiError(500, "Máy chủ bận");
+      throw new Error(`lạ: ${path}`);
+    });
+    await act(async () => A.runQuick(SEARCH));
+    expect(A.error).toBe("Máy chủ bận");
   });
 });

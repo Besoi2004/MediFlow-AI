@@ -3,11 +3,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { api, ApiError, type ChatMessage, type Conversation, type PageContext, type PendingBooking, type Turn } from "@/lib/api";
+import { api, ApiError, type ChatMessage, type Conversation, type PageContext, type PendingBooking, type QuickCommand, type Turn } from "@/lib/api";
 import {
   chatReducer,
   EMPTY_CHAT,
   loadConversationId,
+  markIntroSeen,
   markSeen,
   resolveConversation,
   safeStorage,
@@ -17,6 +18,9 @@ import {
 type Assistant = {
   open: boolean;
   setOpen(open: boolean): void;
+  quickOpen: boolean; // đang hiện form bước 1 của Đặt khám nhanh
+  startQuick(): void;
+  closeQuick(): void;
   conversation: Conversation | null;
   messages: ChatMessage[];
   pending: PendingBooking | null;
@@ -30,6 +34,7 @@ type Assistant = {
   ensureConversation(): Promise<Conversation>;
   send(text: string): Promise<boolean>; // true khi gửi xong, để ô nhập chỉ xóa chữ lúc đó
   confirm(approved: boolean): Promise<void>;
+  runQuick(cmd: QuickCommand): Promise<void>; // lệnh từ nút bấm: không qua Gemini, không trừ lượt chat
   newConversation(): void;
   reloadAfterLogin(): Promise<void>;
   clearError(): void;
@@ -47,6 +52,7 @@ const EXPIRED = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập 
 export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading, refresh } = useAuth();
   const [open, setOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [chat, dispatch] = useReducer(chatReducer, EMPTY_CHAT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,6 +103,11 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const report = useCallback((e: unknown) => {
     if (!(e instanceof Stale)) setError(errorOf(e).message);
   }, []);
+
+  // Mở khung chat bằng cách nào cũng tính là đã thấy bảng giới thiệu: không hiện lại lần sau.
+  useEffect(() => {
+    if (open) markIntroSeen(safeStorage());
+  }, [open]);
 
   // Mở panel: hiện lại lịch sử nếu đã có hội thoại; chưa có thì chỉ hiện lời chào, chưa tạo gì trên máy chủ.
   useEffect(() => {
@@ -213,6 +224,52 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     }
   }, [expire]);
 
+  const startQuick = useCallback(() => {
+    setOpen(true);
+    setQuickOpen(true);
+    setError(null);
+    setNotice(null);
+  }, []);
+
+  const closeQuick = useCallback(() => setQuickOpen(false), []);
+
+  const runQuick = useCallback(async (cmd: QuickCommand) => {
+    if (busyRef.current) return; // bấm đúp "Xác nhận đặt lịch": chỉ một lệnh đi (Review Focus 1)
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const epoch = epochRef.current;
+    const post = (conv: Conversation) => api<Turn>(`/conversations/${conv.id}/quick`, { method: "POST", json: cmd });
+    try {
+      let turn: Turn;
+      try {
+        turn = await post(await ensureConversation());
+      } catch (e) {
+        if (!(e instanceof ApiError && e.status === 404)) throw e;
+        // như send: đang đăng nhập mà "không tìm thấy" thì hỏi lại phiên trước khi tạo hội thoại mới
+        if (user && !(await api("/auth/me").then(() => true, (err) => !(err instanceof ApiError && err.status === 401)))) {
+          await expire();
+          return;
+        }
+        forget(); // hội thoại cũ không còn thuộc về khách (Review Focus 4): tạo mới, chạy lại đúng một lần
+        turn = await post(await load(null));
+      }
+      if (epoch !== epochRef.current) throw new Stale();
+      dispatch({ type: "sent", turn });
+      setNeedLogin(false);
+      if (cmd.action === "search") setQuickOpen(false);
+    } catch (e) {
+      if (e instanceof Stale || epoch !== epochRef.current) return;
+      const err = errorOf(e);
+      if (err.status === 401) await expire();
+      else setError(err.message);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }, [ensureConversation, forget, load, user, expire]);
+
   const newConversation = useCallback(() => {
     if (busyRef.current) return;
     epochRef.current += 1; // lịch sử cũ đang tải dở về sau thì bỏ, không hiện lại hội thoại cũ
@@ -239,10 +296,10 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const { conversation, messages, pending, remaining } = chat;
   const value = useMemo(
     () => ({
-      open, setOpen, conversation, messages, pending, remaining, busy, error, notice, needLogin, pageContext, setPageContext,
-      ensureConversation, send, confirm, newConversation, reloadAfterLogin, clearError,
+      open, setOpen, quickOpen, startQuick, closeQuick, conversation, messages, pending, remaining, busy, error, notice, needLogin, pageContext, setPageContext,
+      ensureConversation, send, confirm, runQuick, newConversation, reloadAfterLogin, clearError,
     }),
-    [open, conversation, messages, pending, remaining, busy, error, notice, needLogin, pageContext, ensureConversation, send,
+    [open, quickOpen, startQuick, closeQuick, runQuick, conversation, messages, pending, remaining, busy, error, notice, needLogin, pageContext, ensureConversation, send,
       confirm, newConversation, reloadAfterLogin, clearError],
   );
   return <AssistantContext value={value}>{children}</AssistantContext>;
