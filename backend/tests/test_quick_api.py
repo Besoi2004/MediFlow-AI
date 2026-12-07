@@ -96,7 +96,9 @@ def test_book_twice_creates_one_booking(customer_client, catalog, db, agent_with
     cmd = {"action": "book", "package_code": "ALP-CB01", "slot_id": slot.id}
     quick(customer_client, cid, **cmd)
     r = quick(customer_client, cid, **cmd)
-    assert r.status_code == 200 and "đã đặt gói này" in r.json()["messages"][1]["text"]
+    medi = r.json()["messages"][1]
+    assert r.status_code == 200 and "đã đặt gói này" in medi["text"] and "Lịch của tôi" in medi["text"]
+    assert not any(b["type"] == "slots" for b in medi["blocks"])
     assert count(db, Booking) == 1
 
 

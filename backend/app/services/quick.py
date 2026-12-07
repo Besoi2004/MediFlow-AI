@@ -172,6 +172,9 @@ def _run_slots(db: Session, cmd: QuickSlots, profile: Profile | None, *, lead: s
         nxt = _vn_date(slots[QUICK_SLOTS].start_at)
         if nxt == _vn_date(shown[0].start_at):
             nxt += timedelta(days=1)  # cả trang nằm trong một ngày: nhảy sang ngày sau để không lặp vô hạn
+        else:
+            # Chỉ hiện các ngày trọn vẹn: trang sau bắt đầu từ ngày bị cắt dở nên không lặp giờ nào.
+            shown = [s for s in shown if _vn_date(s.start_at) < nxt]
         next_from = nxt.isoformat()
     if shown:
         body = f"Đây là các giờ còn trống của gói {code} nè, bạn chọn giờ nhé:"
@@ -195,10 +198,14 @@ def _run_slots(db: Session, cmd: QuickSlots, profile: Profile | None, *, lead: s
 
 
 def _refused(db: Session, cmd: QuickPickSlot | QuickBook, e: BookingError, profile: Profile | None) -> QuickStep:
-    """Lệnh bị từ chối: nói rõ lý do và hiện giờ mới của gói, không đặt gì."""
+    """Lệnh bị từ chối: nói rõ lý do và hiện giờ mới của gói (trừ khi khách đã có đúng lịch này), không đặt gì."""
     message = ERROR_MESSAGES[e.code]
-    fresh = _run_slots(db, QuickSlots(action="slots", package_code=cmd.package_code), profile, lead=message)
     data = {"action": cmd.action, "error": message}
+    if e.code == "duplicate_booking":
+        # Bấm đúp hay nút của tin cũ: khách đã có lịch này, không mời chọn giờ khác.
+        text = f"{message} nè. Bạn xem lịch hẹn trong mục Lịch của tôi nhé."
+        return QuickStep(describe(db, cmd, profile=profile), text, [], data)
+    fresh = _run_slots(db, QuickSlots(action="slots", package_code=cmd.package_code), profile, lead=message)
     return QuickStep(describe(db, cmd, profile=profile), fresh.medi_text, fresh.blocks, data)
 
 

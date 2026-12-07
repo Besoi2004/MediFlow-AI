@@ -91,15 +91,39 @@ def test_checkpoint_messages_carry_data(db, catalog):
     assert quick.DATA_TAG in ai.content and "ALP-CB01" in ai.content and not ai.tool_calls
 
 
-def test_slots_show_six_and_next_day(db, catalog, make_slot):
-    for d in (0, 1):
-        for h in (7, 8, 9, 10):
+def test_slots_show_whole_days_and_next_day(db, catalog, make_slot):
+    for d in (0, 1, 2):
+        for h in (7, 8, 9):
             make_slot("ALP", tomorrow_at(h) + timedelta(days=d))
     step = run(db, {"action": "slots", "package_code": "alp-cb01"})
     block = step.blocks[0]
     assert block["type"] == "slots" and block["package_code"] == "ALP-CB01" and len(block["slots"]) == 6
-    assert block["quick"]["next_from"] == (today_vn() + timedelta(days=2)).isoformat()
+    assert block["quick"]["next_from"] == (today_vn() + timedelta(days=3)).isoformat()
     assert step.user_text == "Xem giờ trống của gói [ALP-CB01]"
+
+
+def test_more_days_pages_never_repeat_slots(db, catalog, make_slot):
+    # review cuối: 4 giờ/ngày làm mỗi trang "Xem thêm ngày" lặp lại 2 giờ và chỉ tiến một ngày
+    made = [make_slot("ALP", tomorrow_at(h) + timedelta(days=d)) for d in range(4) for h in (7, 8, 9, 10)]
+    seen: list[int] = []
+    cmd: dict = {"action": "slots", "package_code": "ALP-CB01"}
+    for _ in range(len(made)):
+        block = run(db, cmd).blocks[0]
+        ids = [s["id"] for s in block["slots"]]
+        assert ids and not set(ids) & set(seen)
+        seen += ids
+        if block["quick"]["next_from"] is None:
+            break
+        cmd = {**cmd, "date_from": block["quick"]["next_from"]}
+    assert seen == [s.id for s in made]
+
+
+def test_more_days_moves_on_when_page_is_one_day(db, catalog, make_slot):
+    for h in range(7, 15):  # 8 giờ cùng một ngày, nhiều hơn một trang
+        make_slot("ALP", tomorrow_at(h))
+    block = run(db, {"action": "slots", "package_code": "ALP-CB01"}).blocks[0]
+    assert len(block["slots"]) == 6
+    assert block["quick"]["next_from"] == (today_vn() + timedelta(days=2)).isoformat()
 
 
 def test_slots_none_left(db, catalog):
@@ -151,7 +175,10 @@ def test_book_twice_reports_duplicate(db, catalog, make_slot, customer):
     run(db, cmd, user_id=customer.id)
     again = run(db, cmd, user_id=customer.id)
     assert again.medi_text.startswith("Bạn đã đặt gói này vào khung giờ này rồi")
-    assert again.blocks[-1]["type"] == "slots" and db.scalar(select(func.count(Booking.id))) == 1
+    # review cuối: khách đã có lịch này, không mời "chọn giờ khác" mà chỉ tới Lịch của tôi
+    assert "Lịch của tôi" in again.medi_text and "chọn giờ khác" not in again.medi_text
+    assert not any(b["type"] == "slots" for b in again.blocks)
+    assert db.scalar(select(func.count(Booking.id))) == 1
 
 
 def test_book_without_user_raises(db, catalog, make_slot):
