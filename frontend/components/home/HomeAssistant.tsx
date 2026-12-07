@@ -11,15 +11,15 @@ export function HomeAskAssistant() {
   const { setOpen, send } = useAssistant();
   const { user } = useAuth();
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     if (user?.role === "consultant") return;
     e.preventDefault();
     const form = e.currentTarget;
     const text = String(new FormData(form).get("hoi") ?? "").trim();
     if (!text) return;
     setOpen(true);
-    void send(text);
-    form.reset();
+    // Medi đang bận trả lời câu trước thì không nhận câu này: giữ chữ trong ô để khách gửi lại
+    if (await send(text)) form.reset();
   }
 
   return (

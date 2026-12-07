@@ -42,7 +42,16 @@ export function HomeMedi() {
         createPortal(
           <PortalContainer value={root}>
             <div className="font-sans text-foreground antialiased">
-              <link rel="stylesheet" href="/medi/medi.css" onLoad={() => setStyled(true)} />
+              <link
+                rel="stylesheet"
+                href="/medi/medi.css"
+                onLoad={() => setStyled(true)}
+                onError={() => {
+                  // thiếu CSS (chưa chạy npm run medi-css, lỗi mạng): vẫn hiện Medi, xấu nhưng dùng được
+                  console.warn("Không tải được /medi/medi.css: Medi hiện không có kiểu");
+                  setStyled(true);
+                }}
+              />
               <AssistantWidget />
             </div>
           </PortalContainer>,

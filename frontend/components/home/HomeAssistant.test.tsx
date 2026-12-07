@@ -40,6 +40,7 @@ const submit = async () => {
 beforeEach(() => {
   a.setOpen.mockReset();
   a.send.mockReset();
+  a.send.mockResolvedValue(true);
   auth.user = null;
   window.history.replaceState(null, "", "/");
   host = document.createElement("div");
@@ -80,4 +81,13 @@ it("tư vấn viên không có Medi: không mở khung chat, không gửi tin ng
   expect(ev.defaultPrevented).toBe(false); // trình duyệt gửi form GET như khi không có JavaScript
   expect(a.setOpen).not.toHaveBeenCalled();
   expect(a.send).not.toHaveBeenCalled();
+});
+
+it("Medi đang bận (send không nhận câu hỏi) thì giữ chữ trong ô, không mất câu khách vừa gõ", async () => {
+  a.send.mockResolvedValueOnce(false);
+  await renderWithMockedAssistant(<HomeAskAssistant />);
+  await type(input("Hỏi trợ lý MediFlow"), "gói tim mạch");
+  await submit();
+  expect(a.send).toHaveBeenCalledWith("gói tim mạch");
+  expect(input("Hỏi trợ lý MediFlow").value).toBe("gói tim mạch");
 });

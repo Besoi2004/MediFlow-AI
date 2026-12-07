@@ -30,6 +30,8 @@ npm install
 npm run dev                            # http://localhost:3000
 ```
 
+CSS của Medi trên trang chủ (`public/medi/`, Tailwind riêng trong Shadow DOM) chỉ được dựng một lần lúc `npm run dev` khởi động (`predev`) và trước `npm run build`. Thêm lớp Tailwind mới vào các component của trợ lý thì chạy lại `npm run dev`, hoặc chạy `npm run medi-css`.
+
 ## Test
 
 ```powershell
