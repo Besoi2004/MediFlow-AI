@@ -266,3 +266,63 @@ class AlertOut(BaseModel):
             status=a.status, conversation_id=a.conversation_id,
             customer_name=a.user.full_name if a.user else None, customer_phone=a.user.phone if a.user else None,
         )
+
+
+# ---- Đặt khám nhanh (lệnh có cấu trúc, không qua LLM) ----
+
+Code = Annotated[str, Field(pattern=_CODE)]
+AgeGroup = Literal["18-29", "30-39", "40-59", "60+"]
+QuickPurpose = Literal["tong-quat", "tim-mach", "ung-thu", "cao-tuoi", "tien-hon-nhan"]
+QuickCity = Literal["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng"]
+
+
+class QuickSearch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["search"]
+    for_whom: Literal["self", "other"]
+    age_group: AgeGroup | None = None
+    gender: Gender | None = None
+    purpose: QuickPurpose | None = None
+    city: QuickCity | None = None
+    offset: int = Field(0, ge=0, le=30)
+
+
+class QuickSlots(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["slots"]
+    package_code: Code
+    date_from: date | None = None
+
+
+class QuickPickSlot(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["pick_slot"]
+    package_code: Code
+    slot_id: int = Field(ge=1)
+
+
+class QuickBook(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["book"]
+    package_code: Code
+    slot_id: int = Field(ge=1)
+
+
+QuickRetry = Annotated[QuickSearch | QuickSlots | QuickPickSlot | QuickBook, Field(discriminator="action")]
+
+
+class QuickClearEmergency(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["clear_emergency"]
+    retry: QuickRetry | None = None
+
+
+QuickCommand = Annotated[
+    QuickSearch | QuickSlots | QuickPickSlot | QuickBook | QuickClearEmergency,
+    Field(discriminator="action"),
+]
