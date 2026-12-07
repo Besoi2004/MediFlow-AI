@@ -130,6 +130,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
       convRef.current = null;
       saveConversationId(safeStorage(), null);
       dispatch({ type: "clear" });
+      setQuickOpen(false); // form bước 1 của người trước không được nằm lại
       const expired = expiredRef.current;
       expiredRef.current = false;
       setNeedLogin(expired);
@@ -275,6 +276,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     epochRef.current += 1; // lịch sử cũ đang tải dở về sau thì bỏ, không hiện lại hội thoại cũ
     loadingRef.current = null;
     forget();
+    setQuickOpen(false);
     setError(null);
     setNotice(null);
     setNeedLogin(false);

@@ -148,9 +148,9 @@ export function BookView() {
             />
           )}
           {/* điện thoại, máy tính bảng: thanh xác nhận dính đáy màn hình, khỏi cuộn qua cả danh sách giờ.
-              Chừa bên phải đúng chỗ nút trợ lý nổi, để nút "Xác nhận" không nằm dưới nút trợ lý */}
+              Dính ngay trên ô "Hỏi Medi" giữa đáy, để nút "Xác nhận" không nằm dưới ô */}
           {(chosen || error) && (
-            <div className="sticky bottom-3 z-30 mt-5 mr-[calc(var(--fab-size)+0.75rem)] space-y-2 rounded-3xl bg-card p-3 shadow-pop ring-1 ring-border lg:hidden">
+            <div className="sticky bottom-[calc(var(--ask-space)-1rem)] z-30 mt-5 space-y-2 rounded-3xl bg-card p-3 shadow-pop ring-1 ring-border lg:hidden">
               {error && <p className="px-1 text-sm text-destructive">{error}</p>}
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 px-1 text-sm">

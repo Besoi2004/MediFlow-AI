@@ -13,6 +13,8 @@ export function MessageList({ messages, busy, onQuick, onRestart, loggedIn }: {
   onRestart?: () => void;
   loggedIn?: boolean;
 }) {
+  // Thẻ xác nhận chỉ có form đăng nhập ở tin Medi cuối: thẻ cũ phía trên không lặp form
+  const lastAssistant = messages.findLastIndex((m) => m.role === "assistant");
   return (
     <ol className="grid gap-4">
       {messages.map((m, i) => {
@@ -40,7 +42,8 @@ export function MessageList({ messages, busy, onQuick, onRestart, loggedIn }: {
               </p>
             )}
             {blocks.map((b, j) => (
-              <BlockView key={j} block={b} busy={busy} onQuick={onQuick} onRestart={onRestart} loggedIn={loggedIn} />
+              <BlockView key={j} block={b} busy={busy} onQuick={onQuick} onRestart={onRestart} loggedIn={loggedIn}
+                latest={i === lastAssistant} />
             ))}
             </div>
           </li>

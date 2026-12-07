@@ -16,8 +16,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <AssistantProvider>
       <div className="flex min-h-svh flex-col bg-background font-sans text-foreground antialiased">
         <SiteHeader />
-        {/* pb chừa chỗ cho nút trợ lý nổi ở góc phải dưới: nội dung cuối trang không nằm dưới nút */}
-        <main id="noi-dung" className="mx-auto w-full max-w-page flex-1 px-4 pt-6 pb-[calc(var(--fab-size)+var(--fab-offset)*2)] sm:px-6 lg:px-8 lg:pt-8">
+        {/* pb chừa chỗ cho ô "Hỏi Medi" cố định giữa đáy: nội dung cuối trang không nằm dưới ô */}
+        <main id="noi-dung" className="mx-auto w-full max-w-page flex-1 px-4 pt-6 pb-[var(--ask-space)] sm:px-6 lg:px-8 lg:pt-8">
           {children}
         </main>
         <footer className="border-t bg-card">

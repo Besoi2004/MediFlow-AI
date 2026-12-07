@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ASK_HINT_MS, ASK_HINTS, MOBILE_QUERY, REDUCED_MOTION_QUERY } from "@/lib/assistant";
+
+// Ô "Hỏi Medi" với useAssistant giả: chỉ kiểm tra ô gọi đúng hàm của AssistantProvider
+const a = vi.hoisted(() => ({ open: false, setOpen: vi.fn(), send: vi.fn(async () => true), startQuick: vi.fn() }));
+vi.mock("@/components/assistant/AssistantProvider", () => ({ useAssistant: () => a }));
+
+import { AskMediBar } from "./AskMediBar";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// matchMedia giả: truy vấn nào có trong media thì khớp
+const media: Record<string, boolean> = {};
+window.matchMedia = ((q: string) => ({ matches: !!media[q], media: q, addEventListener() {}, removeEventListener() {} })) as never;
+
+let root: Root;
+let host: HTMLDivElement;
+const flush = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+const input = (label: string) => host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+const queryButton = (text: string) => [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === text) ?? null;
+const type = async (el: HTMLInputElement, text: string) => {
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, text);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await flush();
+};
+const submit = async () => {
+  act(() => host.querySelector("form")!.requestSubmit());
+  await flush();
+};
+const scrollTo = (y: number) => {
+  Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+  act(() => void window.dispatchEvent(new Event("scroll")));
+};
+const renderBar = async ({ fakeTimers = false } = {}) => {
+  act(() => root.render(<AskMediBar />));
+  if (!fakeTimers) await flush();
+  return a;
+};
+
+beforeEach(() => {
+  a.open = false;
+  a.setOpen.mockReset();
+  a.send.mockReset();
+  a.startQuick.mockReset();
+  for (const k of Object.keys(media)) delete media[k];
+  Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+});
+
+describe("AskMediBar", () => {
+  it("gõ rồi Enter: mở khung chat và gửi câu", async () => {
+    const a = await renderBar();
+    await type(input("Hỏi Medi"), "gói nào rẻ nhất?");
+    await submit();
+    expect(a.setOpen).toHaveBeenCalledWith(true);
+    expect(a.send).toHaveBeenCalledWith("gói nào rẻ nhất?");
+    expect(input("Hỏi Medi").value).toBe("");
+  });
+
+  it("Enter khi ô trống thì không gửi", async () => {
+    const a = await renderBar();
+    await type(input("Hỏi Medi"), "   ");
+    await submit();
+    expect(a.send).not.toHaveBeenCalled();
+    expect(a.setOpen).not.toHaveBeenCalled();
+  });
+
+  it("nút Đặt khám nhanh mở bước 1", async () => {
+    const a = await renderBar();
+    act(() => queryButton("Đặt khám nhanh")!.click());
+    expect(a.startQuick).toHaveBeenCalledTimes(1);
+  });
+
+  it("ẩn khi khung chat đang mở", async () => {
+    a.open = true;
+    await renderBar();
+    expect(host.innerHTML).toBe("");
+  });
+
+  it("chữ gợi ý đổi theo thời gian, đứng yên khi giảm chuyển động", async () => {
+    vi.useFakeTimers();
+    await renderBar({ fakeTimers: true });
+    expect(input("Hỏi Medi").placeholder).toBe(ASK_HINTS[0]);
+    act(() => void vi.advanceTimersByTime(ASK_HINT_MS));
+    expect(input("Hỏi Medi").placeholder).toBe(ASK_HINTS[1]);
+
+    act(() => root.unmount());
+    root = createRoot(host);
+    media[REDUCED_MOTION_QUERY] = true;
+    await renderBar({ fakeTimers: true });
+    act(() => void vi.advanceTimersByTime(2 * ASK_HINT_MS));
+    expect(input("Hỏi Medi").placeholder).toBe(ASK_HINTS[0]);
+  });
+
+  it("đứng yên khi ô đang có chữ", async () => {
+    await renderBar();
+    await type(input("Hỏi Medi"), "gói tim");
+    vi.useFakeTimers();
+    act(() => void vi.advanceTimersByTime(2 * ASK_HINT_MS));
+    expect(input("Hỏi Medi").placeholder).toBe(ASK_HINTS[0]);
+  });
+
+  it("cuộn xuống thì thu thành nút tròn, cuộn lên thì hiện lại", async () => {
+    const a = await renderBar();
+    scrollTo(400);
+    expect(host.querySelector('[aria-label="Mở Medi"]')).not.toBeNull();
+    expect(host.querySelector("input")).toBeNull();
+    act(() => host.querySelector<HTMLElement>('[aria-label="Mở Medi"]')!.click());
+    expect(a.setOpen).toHaveBeenCalledWith(true);
+    scrollTo(100);
+    expect(host.querySelector('[aria-label="Mở Medi"]')).toBeNull();
+    expect(input("Hỏi Medi")).not.toBeNull();
+  });
+
+  it("cuộn chưa quá 120px thì giữ nguyên ô", async () => {
+    await renderBar();
+    scrollTo(120);
+    expect(host.querySelector('[aria-label="Mở Medi"]')).toBeNull();
+  });
+
+  it("điện thoại: không có nút Đặt khám nhanh, bấm ô thì mở chat", async () => {
+    media[MOBILE_QUERY] = true;
+    const a = await renderBar();
+    expect(queryButton("Đặt khám nhanh")).toBeNull();
+    expect(host.querySelector("input")).toBeNull();
+    act(() => queryButton("Hỏi Medi…")!.click());
+    expect(a.setOpen).toHaveBeenCalledWith(true);
+  });
+
+  it("đóng khung chat thì trả con trỏ về ô", async () => {
+    a.open = true;
+    await renderBar();
+    a.open = false;
+    await renderBar();
+    expect(document.activeElement).toBe(input("Hỏi Medi"));
+  });
+});

@@ -15,12 +15,14 @@ import { type Block, isKnownBlock } from "@/lib/assistant";
 
 // Một khối dữ liệu trong tin của trợ lý, render bằng chính các component của trang web (dữ liệu từ DB, không qua LLM).
 // onQuick: nút bấm của luồng đặt khám nhanh gửi lệnh; không có (trang đọc hội thoại của tư vấn viên) thì chỉ hiện dữ liệu, không có nút.
-export function BlockView({ block, busy, onQuick, onRestart, loggedIn }: {
+// latest: khối thuộc tin Medi cuối (thẻ xác nhận chỉ hiện form đăng nhập khi đó).
+export function BlockView({ block, busy, onQuick, onRestart, loggedIn, latest = true }: {
   block: Block;
   busy?: boolean;
   onQuick?: (cmd: QuickCommand) => void;
   onRestart?: () => void;
   loggedIn?: boolean;
+  latest?: boolean;
 }) {
   if (!isKnownBlock(block)) return null;
   switch (block.type) {
@@ -127,7 +129,7 @@ export function BlockView({ block, busy, onQuick, onRestart, loggedIn }: {
       );
     }
     case "quick_confirm":
-      return <QuickConfirmCard block={block} loggedIn={loggedIn} busy={busy} onQuick={onQuick} />;
+      return <QuickConfirmCard block={block} loggedIn={loggedIn} busy={busy} onQuick={onQuick} latest={latest} />;
     case "quick_gate":
       if (!onQuick) return null;
       return (

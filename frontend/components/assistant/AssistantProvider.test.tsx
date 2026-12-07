@@ -205,6 +205,33 @@ describe("AssistantProvider", () => {
     expect(A.quickOpen).toBe(false);
   });
 
+  it("cuộc trò chuyện mới, đăng xuất hay đổi tài khoản thì đóng bước 1", () => {
+    act(() => A.startQuick());
+    act(() => A.newConversation());
+    expect(A.quickOpen).toBe(false);
+
+    auth.user = { id: 5, role: "customer" };
+    act(render);
+    act(() => A.startQuick());
+    auth.user = null; // đăng xuất
+    act(render);
+    expect(A.quickOpen).toBe(false);
+
+    auth.user = { id: 5, role: "customer" };
+    act(render);
+    act(() => A.startQuick());
+    auth.user = { id: 6, role: "customer" }; // đổi tài khoản
+    act(render);
+    expect(A.quickOpen).toBe(false);
+  });
+
+  it("khách đăng nhập giữa chừng vẫn giữ bước 1", () => {
+    act(() => A.startQuick());
+    auth.user = { id: 5, role: "customer" };
+    act(render);
+    expect(A.quickOpen).toBe(true);
+  });
+
   it("mở khung chat thì đặt cờ đã thấy bảng giới thiệu", () => {
     expect(localStorage.getItem(INTRO_KEY)).toBeNull();
     act(() => A.setOpen(true));

@@ -198,6 +198,20 @@ describe("MessageList", () => {
     );
     expect(html.split(msg)).toHaveLength(2); // xuất hiện đúng một lần, trong hộp cấp cứu
   });
+  it("khách: chỉ thẻ xác nhận của tin Medi cuối có form đăng nhập", async () => {
+    const card = (at: string) => ({
+      role: "assistant" as const, text: "", created_at: at,
+      blocks: [{ type: "quick_confirm" as const, package: PKG, slot: { id: 1, start_at: at, remaining: 3 } }],
+    });
+    await render(<MessageList onQuick={vi.fn()} loggedIn={false} messages={[card("2026-12-07T00:00:00Z"), card("2026-12-08T00:00:00Z")]} />);
+    const logins = host.querySelectorAll('[data-testid="login"]');
+    expect(logins).toHaveLength(1);
+    expect(host.querySelectorAll('li[data-role="assistant"]')[1].contains(logins[0])).toBe(true);
+    // khách gõ câu khác sau thẻ: thẻ không còn là tin cuối, không còn form
+    await render(<MessageList onQuick={vi.fn()} loggedIn={false} messages={[card("2026-12-07T00:00:00Z"),
+      { role: "assistant", text: "Chào bạn", blocks: [], created_at: "2026-12-08T00:00:00Z" }]} />);
+    expect(host.querySelector('[data-testid="login"]')).toBeNull();
+  });
   it("puts the customer's messages and the assistant's on different sides", () => {
     const html = renderToStaticMarkup(
       <MessageList messages={[

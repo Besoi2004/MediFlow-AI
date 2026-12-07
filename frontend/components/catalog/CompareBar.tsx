@@ -7,13 +7,13 @@ import { cn } from "@/lib/utils";
 // nút trên nền tối: xanh ngọc sáng, chữ #062c30 (8:1)
 const ON_DARK = "bg-aqua text-ink hover:bg-aqua-light";
 
-// Dính dưới màn hình khi đã chọn ít nhất một gói để so sánh. Chừa bên phải đúng chỗ nút trợ lý nổi ở mọi cỡ màn hình,
-// để thanh và các nút trên thanh không nằm dưới nút trợ lý.
+// Dính dưới màn hình khi đã chọn ít nhất một gói để so sánh, ngay trên ô "Hỏi Medi" giữa đáy, để thanh và các nút
+// trên thanh không nằm dưới ô.
 export function CompareBar({ codes, onClear }: { codes: string[]; onClear: () => void }) {
   if (codes.length === 0) return null;
   const ready = codes.length >= 2;
   return (
-    <div className="sticky bottom-4 z-30 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-ink p-3 pl-4 text-white mr-[calc(var(--fab-size)+0.75rem)] shadow-pop sm:pl-5">
+    <div className="sticky bottom-[calc(var(--ask-space)-1rem)] z-30 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-ink p-3 pl-4 text-white shadow-pop sm:pl-5">
       <div className="flex min-w-0 items-center gap-3">
         <span className="hidden size-9 shrink-0 place-items-center rounded-full bg-white/10 sm:inline-grid">
           <GitCompareArrows aria-hidden="true" className="size-4" />

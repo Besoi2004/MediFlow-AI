@@ -6,12 +6,14 @@ import type { QuickCommand } from "@/lib/api";
 import type { Block } from "@/lib/assistant";
 import { formatAudience, formatDateTimeVN, formatVnd } from "@/lib/format";
 
-// Bước 3: thẻ xác nhận. Chỉ nút "Xác nhận đặt lịch" mới tạo lịch; chưa đăng nhập thì hiện form đăng nhập ngay dưới thẻ.
-export function QuickConfirmCard({ block, loggedIn, busy, onQuick }: {
+// Bước 3: thẻ xác nhận. Chỉ nút "Xác nhận đặt lịch" mới tạo lịch; chưa đăng nhập thì hiện form đăng nhập ngay dưới thẻ
+// của tin Medi cuối (latest), để khung chat chỉ có một form đăng nhập.
+export function QuickConfirmCard({ block, loggedIn, busy, onQuick, latest = true }: {
   block: Extract<Block, { type: "quick_confirm" }>;
   loggedIn?: boolean;
   busy?: boolean;
   onQuick?: (cmd: QuickCommand) => void; // không có (màn hình tư vấn viên): chỉ hiện dữ liệu, không nút, không form đăng nhập
+  latest?: boolean;
 }) {
   const { package: pkg, slot } = block;
   return (
@@ -51,7 +53,7 @@ export function QuickConfirmCard({ block, loggedIn, busy, onQuick }: {
           </div>
         )}
       </div>
-      {onQuick && !loggedIn && <InlineLogin title="Đăng nhập để Medi giữ chỗ cho bạn nè" />}
+      {onQuick && !loggedIn && latest && <InlineLogin title="Đăng nhập để Medi giữ chỗ cho bạn nè" />}
     </div>
   );
 }

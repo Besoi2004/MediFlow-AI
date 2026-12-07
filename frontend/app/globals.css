@@ -58,9 +58,8 @@
   /* bo góc tròn, thân thiện: cùng thang "round" 10/16/24 của trang chủ, nút dạng viên thuốc */
   --radius: 14px;
 
-  /* chỗ chừa cho nút trợ lý nổi ở góc phải dưới (Kế hoạch 5) */
-  --fab-size: 56px;
-  --fab-offset: 24px;
+  /* khoảng chừa ở đáy trang cho ô "Hỏi Medi" cố định giữa đáy: nội dung cuối trang không nằm dưới ô */
+  --ask-space: 96px;
 }
 
 @theme inline {
@@ -165,7 +164,7 @@
   }
 }
 
-/* Medi: chớp mắt, nhún, thở, và hiện bảng giới thiệu. Tắt hết khi khách chọn giảm chuyển động. */
+/* Medi: chớp mắt, nhún, thở, và hiện bảng giới thiệu. Tắt hết khi khách chọn giảm chuyển động (khối cuối). */
 @keyframes medi-blink {
   0%, 92%, 100% { transform: scaleY(1); }
   96% { transform: scaleY(0.1); }
@@ -197,8 +196,37 @@
 .medi-pop {
   animation: medi-pop 0.28s ease-out;
 }
+
+/* Ô "Hỏi Medi": viền gradient chạy vòng (góc xoay là biến có kiểu nên trình duyệt nội suy được), và hiệu ứng
+   trồi lên của ô lúc vào trang và của khung chat lúc mở. */
+@property --medi-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes medi-ask-spin {
+  to { --medi-angle: 360deg; }
+}
+@keyframes medi-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+.medi-ask {
+  background: conic-gradient(
+    from var(--medi-angle),
+    var(--mf-ocean-500),
+    var(--mf-ocean-400),
+    var(--mf-ocean-200),
+    var(--mf-ocean-700),
+    var(--mf-ocean-500)
+  );
+  animation: medi-ask-spin 4s linear infinite;
+}
+.medi-rise {
+  animation: medi-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .medi-blink, .medi-bob, .medi-breath, .medi-pop {
+  .medi-blink, .medi-bob, .medi-breath, .medi-pop, .medi-ask, .medi-rise {
     animation: none;
   }
 }
