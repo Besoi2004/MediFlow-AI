@@ -26,7 +26,7 @@ from app.agent.prompts import system_prompt
 from app.agent.state import AgentContext, AgentState
 from app.agent.tools import TOOLS, execute_tool_call
 from app.models import Hospital, Package
-from app.safety.output_guard import DISCLAIMER, SAFE_FALLBACK, check, find_amounts
+from app.safety.output_guard import DISCLAIMER, SAFE_FALLBACK, check, find_amounts, strip_data_lines
 from app.safety.red_flags import EMERGENCY_MESSAGE, SEE_DOCTOR_NOTE, detect, worst
 from app.textnorm import today_vn
 
@@ -70,7 +70,7 @@ def finish_blocks(blocks: list[dict], flag: str | None) -> list[dict]:
 def pending_reply(db: Session, values: dict) -> tuple[str, list[dict]]:
     """Lượt dừng ở thẻ xác nhận đặt lịch không đi qua output_guard: kiểm chữ của LLM bằng cùng luật
     (sai thì trả chuỗi rỗng để dùng câu mẫu) và gắn khối như output_guard."""
-    text = message_text(values["messages"][-1])
+    text = strip_data_lines(message_text(values["messages"][-1]))
     if text and check(text, **guard_kwargs(db, _customer_texts(values))):
         text = ""
     return text, finish_blocks(values.get("blocks", []), flag_of(values))
@@ -161,21 +161,25 @@ def build_graph(model: BaseChatModel, checkpointer) -> CompiledStateGraph:
         last = state["messages"][-1]
         kwargs = guard_kwargs(runtime.context.db, _customer_texts(state))
 
-        problems = check(message_text(last), **kwargs)
+        raw = message_text(last)
+        text = strip_data_lines(raw)  # LLM chép lại dòng "[Dữ liệu ...]": khách không được thấy JSON thô
+        problems = check(text, **kwargs)
         out: dict = {}
-        if problems or getattr(last, "tool_calls", None):
-            text = SAFE_FALLBACK
+        replaced = text != raw
+        if problems or getattr(last, "tool_calls", None) or (replaced and not text):
+            replaced, text = True, SAFE_FALLBACK
             if problems:
                 note = HumanMessage(f"[Hệ thống] Câu trả lời vừa rồi có lỗi: {'; '.join(problems)}. "
                                     "Viết lại, chỉ dùng mã gói và giá trong kết quả công cụ; không nhắc lại mã, "
                                     "tên hay số tiền bị báo lỗi, kể cả để nói là không có.")
                 try:
                     retry = model.invoke([*prompt(state), note])  # câu nhắc này không lưu vào state
-                    if not getattr(retry, "tool_calls", None) and not check(message_text(retry), **kwargs):
-                        text = message_text(retry)
+                    retry_text = strip_data_lines(message_text(retry))
+                    if not getattr(retry, "tool_calls", None) and retry_text and not check(retry_text, **kwargs):
+                        text = retry_text
                 except Exception as e:  # noqa: BLE001 - viết lại thất bại thì dùng câu mẫu an toàn
                     log.warning("output_guard rewrite failed: %s", type(e).__name__)  # không log nội dung chat
-            # Ngoại lệ duy nhất của việc giữ nguyên message của LLM: thay câu trả lời cuối, cùng id.
+        if replaced:  # ngoại lệ duy nhất của việc giữ nguyên message của LLM: thay câu trả lời cuối, cùng id
             out["messages"] = [AIMessage(content=text, id=last.id)]
 
         out["blocks"] = finish_blocks(state["blocks"], flag_of(state))

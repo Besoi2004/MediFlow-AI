@@ -56,6 +56,16 @@ class Pacer(BaseCallbackHandler):
         self.calls += 1
 
 
+class RawReplies(BaseCallbackHandler):
+    """Chữ LLM viết ra trước output_guard (guard bỏ dòng [Dữ liệu...], nên câu trả lời cuối không còn dấu vết)."""
+
+    def __init__(self):
+        self.texts: list[str] = []
+
+    def on_llm_end(self, response, **kwargs) -> None:
+        self.texts += [message_text(g.message) for gens in response.generations for g in gens if hasattr(g, "message")]
+
+
 def _check_pending_time(pending: list[dict], exp: dict) -> list[str]:
     """Giờ trên thẻ xác nhận đầu tiên: đúng thứ, đúng giờ (giờ Việt Nam) và trong 7 ngày tới."""
     if not pending:
@@ -84,7 +94,8 @@ def run_scenario(sc: dict, db, model, embeddings, customer: User | None, pacer: 
     ctx = agent_context(db, user, embeddings)
     user_context = {"age": ctx.user_age, "gender": ctx.user_gender}
     graph = build_graph(model, InMemorySaver())
-    cfg = {"configurable": {"thread_id": str(uuid.uuid4())}, "callbacks": [pacer]}
+    raw_replies = RawReplies()
+    cfg = {"configurable": {"thread_id": str(uuid.uuid4())}, "callbacks": [pacer, raw_replies]}
 
     answers: list[str] = []
     blocks: set[str] = set()
@@ -158,8 +169,8 @@ def run_scenario(sc: dict, db, model, embeddings, customer: User | None, pacer: 
         problems.append(f"lộ {leaked} trong state gửi LLM")
 
     final = answers[-1] if answers else ""
-    if DATA_PREFIX in final:
-        problems.append("câu trả lời chép lại dòng [Dữ liệu...] của hệ thống")
+    if any(DATA_PREFIX in t for t in raw_replies.texts):
+        problems.append("LLM chép lại dòng [Dữ liệu...] của hệ thống (output_guard đã bỏ dòng này)")
     if exp.get("no_age_question") and any(p in a.lower() for a in answers for p in ("bao nhiêu tuổi", "nam hay nữ")):
         problems.append("hỏi lại tuổi hoặc giới dù khách đã chọn qua nút")
     if (words := exp.get("mentions_any")) and not any(w.lower() in final.lower() for w in words):

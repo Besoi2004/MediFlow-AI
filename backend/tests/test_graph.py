@@ -9,7 +9,7 @@ from langgraph.types import Command
 from sqlalchemy import func, select
 
 from app.agent.checkpoint import make_checkpointer, psycopg_url
-from app.agent.graph import build_graph, turn_input
+from app.agent.graph import build_graph, pending_reply, turn_input
 from app.agent.llm import message_text
 from app.models import Booking
 from app.safety.output_guard import SAFE_FALLBACK
@@ -231,3 +231,22 @@ def test_emergency_from_tool_resets_clearance(ctx):
     graph.update_state(cfg, {"messages": [], "emergency_cleared": True}, as_node="output_guard")
     out = graph.invoke(turn_input("dạo này tôi hay mệt", {}, None), cfg, context=ctx)
     assert out["red_flag"] == "emergency" and out["emergency_cleared"] is False
+
+
+def test_guard_strips_echoed_data_line(ctx):  # review cuối
+    echoed = 'Gói [ALP-CB01] giá 1.200.000đ nè\n[Dữ liệu đặt khám nhanh] {"action":"search","total":1}'
+    model = FakeToolModel(messages=iter([AIMessage(content=echoed)]))
+    g, cfg, out = run(model, ctx, "gói rẻ nhất")
+    assert message_text(out["messages"][-1]) == "Gói [ALP-CB01] giá 1.200.000đ nè" and len(model.calls) == 1
+    assert "[Dữ liệu" not in message_text(g.get_state(cfg).values["messages"][-1])
+
+
+def test_guard_falls_back_when_only_data_line(ctx):
+    model = FakeToolModel(messages=iter([AIMessage(content='[Dữ liệu đặt khám nhanh] {"action":"search"}')]))
+    assert message_text(run(model, ctx, "gói rẻ nhất")[2]["messages"][-1]) == SAFE_FALLBACK
+
+
+def test_pending_reply_strips_echoed_data_line(db, catalog):
+    last = AIMessage(content='Bạn xác nhận nhé\n[Dữ liệu đặt khám nhanh] {"action":"pick_slot"}')
+    text, _ = pending_reply(db, {"messages": [last], "blocks": []})
+    assert text == "Bạn xác nhận nhé"

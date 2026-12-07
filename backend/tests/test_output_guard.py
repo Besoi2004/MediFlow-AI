@@ -3,7 +3,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.safety.output_guard import DISCLAIMER, SAFE_FALLBACK, check, find_amounts, find_package_codes
+from app.safety.output_guard import (
+    DISCLAIMER,
+    SAFE_FALLBACK,
+    check,
+    find_amounts,
+    find_package_codes,
+    strip_data_lines,
+)
 
 CODES = {"ALP-CB01", "GAM-TIM"}
 PRICES = {1_200_000, 4_600_000}
@@ -227,3 +234,11 @@ def test_non_vietnamese_answer_blocked(text):
 ])
 def test_vietnamese_or_short_answer_not_flagged_as_foreign(text):
     assert not any("tiếng Việt" in p for p in check(text, **_seed_guard_args()))
+
+
+def test_strip_data_lines_removes_echoed_quick_data():
+    # review cuối: Gemini chép lại dòng dữ liệu hệ thống thì khách thấy JSON thô
+    text = 'Gói [ALP-CB01] nè\n  [Dữ liệu đặt khám nhanh] {"action":"search"}\nBạn chọn gói nhé'
+    assert strip_data_lines(text) == "Gói [ALP-CB01] nè\nBạn chọn gói nhé"
+    assert strip_data_lines("Không có dòng dữ liệu nào") == "Không có dòng dữ liệu nào"
+    assert strip_data_lines('[Dữ liệu đặt khám nhanh] {"a":1}') == ""

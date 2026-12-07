@@ -233,6 +233,13 @@ def _unknown_hospitals(text: str, known_hospitals: set[str]) -> list[str]:
     return unknown
 
 
+def strip_data_lines(text: str) -> str:
+    """Bỏ các dòng dữ liệu hệ thống ("[Dữ liệu đặt khám nhanh] {json}") mà LLM chép lại; giữ phần chữ còn lại."""
+    lines = text.splitlines()
+    kept = [line for line in lines if not line.lstrip().startswith("[Dữ liệu")]
+    return text if len(kept) == len(lines) else "\n".join(kept).strip()
+
+
 def check(text: str, *, known_codes: set[str], allowed_amounts: set[int],
           known_hospitals: set[str] = frozenset(), customer_text: str = "") -> list[str]:
     """Danh sách lỗi bằng tiếng Việt; rỗng là đạt. known_hospitals: tên và mã bệnh viện; rỗng thì không kiểm.
