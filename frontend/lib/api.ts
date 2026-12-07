@@ -115,6 +115,26 @@ export type PageContext = {
   codes?: string[];
 };
 
+// Lệnh đặt khám nhanh (POST /quick): giá trị nằm trong danh sách cố định, khớp backend.
+export type AgeGroup = "18-29" | "30-39" | "40-59" | "60+";
+export type QuickPurpose = "tong-quat" | "tim-mach" | "ung-thu" | "cao-tuoi" | "tien-hon-nhan";
+export type QuickCity = "Hà Nội" | "TP. Hồ Chí Minh" | "Đà Nẵng";
+export type QuickSearch = {
+  action: "search";
+  for_whom: "self" | "other";
+  age_group?: AgeGroup | null;
+  gender?: Gender | null;
+  purpose?: QuickPurpose | null;
+  city?: QuickCity | null;
+  offset?: number;
+};
+export type QuickRetry =
+  | QuickSearch
+  | { action: "slots"; package_code: string; date_from?: string | null }
+  | { action: "pick_slot"; package_code: string; slot_id: number }
+  | { action: "book"; package_code: string; slot_id: number };
+export type QuickCommand = QuickRetry | { action: "clear_emergency"; retry?: QuickRetry | null };
+
 export type ChatMessage = { role: "user" | "assistant"; text: string; blocks: Block[]; created_at: string };
 
 // Thẻ xác nhận đặt lịch: payload interrupt() của tool create_booking, mọi giá trị lấy từ DB.

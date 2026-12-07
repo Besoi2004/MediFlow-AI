@@ -1,18 +1,25 @@
 // Logic của trợ lý không phụ thuộc React, test được bằng Vitest.
 import {
+  type AgeGroup,
   ApiError,
   type Booking,
   type ChatMessage,
   type ChecklistItem,
   type CompareData,
   type Conversation,
+  type Gender,
   type Hospital,
   type PageContext,
   type PendingBooking,
   type PackageDetail,
   type PackageSummary,
+  type QuickCity,
+  type QuickPurpose,
+  type QuickRetry,
+  type QuickSearch,
   type Slot,
   type Turn,
+  type User,
 } from "./api";
 import { formatDateTimeVN } from "./format";
 
@@ -80,22 +87,24 @@ export function saveConversationId(s: KVStore | null, id: string | null): void {
 
 // Khối giao diện trong tin của trợ lý: artifact của các tool (backend app/agent/tools.py) và khối code tự gắn.
 export type Block =
-  | { type: "packages"; packages: PackageSummary[] }
+  | { type: "packages"; packages: PackageSummary[]; quick?: { search: QuickSearch; total: number; next_offset: number | null } }
   | { type: "hospitals"; hospitals: Hospital[] }
   | { type: "package_details"; packages: PackageDetail[] }
   | { type: "compare"; data: CompareData }
-  | { type: "slots"; package_code: string; slots: Slot[] }
+  | { type: "slots"; package_code: string; slots: Slot[]; quick?: { next_from: string | null } }
   | { type: "checklist"; package_code: string; items: ChecklistItem[] }
   | { type: "sources"; items: { source: string; title: string }[] }
   | { type: "booked"; booking: Booking }
   | { type: "error"; message: string }
   | { type: "urgent"; message: string }
   | { type: "see_doctor"; message: string }
-  | { type: "disclaimer"; text: string };
+  | { type: "disclaimer"; text: string }
+  | { type: "quick_confirm"; package: PackageSummary; slot: Slot }
+  | { type: "quick_gate"; retry: QuickRetry | null };
 
 const BLOCK_TYPES = new Set<string>([
   "packages", "hospitals", "package_details", "compare", "slots", "checklist", "sources", "booked", "error", "urgent",
-  "see_doctor", "disclaimer",
+  "see_doctor", "disclaimer", "quick_confirm", "quick_gate",
 ]);
 
 export function isKnownBlock(b: { type: string }): b is Block {
@@ -251,4 +260,82 @@ export function urlRequest(params: URLSearchParams, asked: string | null = null)
   if (SUGGESTIONS.includes(text)) return { open: true, send: text };
   if (asked) return { open: true, send: asked };
   return text ? { open: true, prefill: text } : { open: true };
+}
+
+// Bảng giới thiệu Medi: hiện một lần cho khách mới. Không đọc được localStorage thì không hiện (không hiện lặp lại).
+export const INTRO_KEY = "mediflow.medi_intro_seen";
+export const INTRO_DELAY_MS = 1500;
+
+export function shouldShowIntro(s: KVStore | null): boolean {
+  if (!s) return false;
+  try {
+    return s.getItem(INTRO_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
+export function markIntroSeen(s: KVStore | null): void {
+  try {
+    s?.setItem(INTRO_KEY, "1");
+  } catch {
+    // bị chặn: lần sau không đọc được nên cũng không hiện lại
+  }
+}
+
+// Câu chữ cố định của Medi.
+export const MEDI_WELCOME =
+  "Chào bạn, Medi đây! Mình giúp bạn tìm gói khám hợp với mình, so sánh gói và giữ chỗ luôn. Bấm \"Đặt khám nhanh\" là xong trong 3 bước nè 😊";
+export const MEDI_SUGGESTIONS = ["Gói nào hợp với tôi?", "So sánh gói tổng quát", "Cần chuẩn bị gì trước khám?"];
+export const ASK_HINTS = [
+  "Hỏi Medi: gói nào hợp với tôi?",
+  "Đặt khám tổng quát cho bố mẹ",
+  "Cần nhịn ăn trước khi lấy máu không?",
+  "So sánh gói tim mạch",
+];
+export const ASK_HINT_MS = 3000;
+export const QUICK_FIRST_QUESTION = "Tuyệt quá! Trước tiên, bạn đặt khám cho mình hay cho người thân nè?";
+export const QUICK_STEPS = ["1. Nhu cầu", "2. Gói và giờ", "3. Xác nhận"];
+export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+export const AGE_GROUPS: { value: AgeGroup; label: string }[] = [
+  { value: "18-29", label: "18–29" },
+  { value: "30-39", label: "30–39" },
+  { value: "40-59", label: "40–59" },
+  { value: "60+", label: "60+" },
+];
+export const QUICK_PURPOSES: { value: QuickPurpose | null; label: string }[] = [
+  { value: "tong-quat", label: "Tổng quát" },
+  { value: "tim-mach", label: "Tim mạch" },
+  { value: "ung-thu", label: "Tầm soát ung thư" },
+  { value: "cao-tuoi", label: "Người cao tuổi" },
+  { value: "tien-hon-nhan", label: "Tiền hôn nhân" },
+  { value: null, label: "Chưa rõ" },
+];
+export const QUICK_CITIES: { value: QuickCity | null; label: string }[] = [
+  { value: "Hà Nội", label: "Hà Nội" },
+  { value: "TP. Hồ Chí Minh", label: "TP. Hồ Chí Minh" },
+  { value: "Đà Nẵng", label: "Đà Nẵng" },
+  { value: null, label: "Đâu cũng được" },
+];
+
+// Tuổi và giới từ hồ sơ để bỏ qua câu hỏi tương ứng; thiếu một trong hai thì không dùng.
+export function profileOf(user: User | null, today = new Date()): { age: number; gender: Gender } | null {
+  if (!user?.birth_date || !user.gender) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(user.birth_date);
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  let age = today.getFullYear() - y;
+  if (today.getMonth() + 1 < mo || (today.getMonth() + 1 === mo && today.getDate() < d)) age -= 1;
+  return age >= 0 ? { age, gender: user.gender } : null;
+}
+
+// Bước của luồng đặt khám nhanh (1 nhu cầu, 2 gói và giờ, 3 xác nhận), suy từ khối của tin Medi cuối.
+export function quickStage(messages: ChatMessage[], quickOpen: boolean): 1 | 2 | 3 | null {
+  if (quickOpen) return 1;
+  const last = [...messages].reverse().find((m) => m.role === "assistant");
+  const blocks = last?.blocks ?? [];
+  if (blocks.some((b) => b.type === "quick_confirm")) return 3;
+  if (blocks.some((b) => (b.type === "packages" || b.type === "slots") && b.quick)) return 2;
+  return null;
 }

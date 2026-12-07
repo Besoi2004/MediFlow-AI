@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiError } from "./api";
+import { ApiError, type ChatMessage, type User } from "./api";
 import {
   ASK_KEY,
   type ChatAction,
@@ -8,17 +8,22 @@ import {
   CONV_KEY,
   EMPTY_CHAT,
   isKnownBlock,
+  INTRO_KEY,
   isLinkClick,
   needsLogin,
   loadConversationId,
   makePageContext,
+  markIntroSeen,
   markSeen,
+  profileOf,
+  quickStage,
   resolveConversation,
   richText,
   saveAsk,
   saveConversationId,
   SEEN_KEY,
   shouldAutoOpen,
+  shouldShowIntro,
   slotChoiceMessage,
   SUGGESTIONS,
   takeAsk,
@@ -252,4 +257,41 @@ describe("urlRequest", () => { // trang chủ mở trợ lý bằng /packages?tr
   it("caps prefilled text at the message limit", () => {
     expect(urlRequest(new URLSearchParams({ "tro-ly": "1", hoi: "x".repeat(3000) }))?.prefill).toHaveLength(2000);
   });
+});
+
+describe("bảng giới thiệu Medi", () => {
+  it("chỉ hiện khi đọc được localStorage và chưa thấy", () => {
+    const s = memory();
+    expect(shouldShowIntro(null)).toBe(false);
+    expect(shouldShowIntro(s)).toBe(true);
+    markIntroSeen(s);
+    expect(s.getItem(INTRO_KEY)).not.toBeNull();
+    expect(shouldShowIntro(s)).toBe(false);
+    expect(shouldShowIntro({ ...s, getItem: () => { throw new Error("blocked"); } })).toBe(false);
+  });
+});
+
+describe("quickStage", () => {
+  const medi = (blocks: unknown[]) => ({ role: "assistant", text: "", blocks, created_at: "" }) as ChatMessage;
+  const search = { action: "search", for_whom: "self" } as const;
+  it("suy bước từ khối của tin cuối", () => {
+    expect(quickStage([], true)).toBe(1);
+    expect(quickStage([medi([{ type: "packages", packages: [], quick: { search, total: 0, next_offset: null } }])], false)).toBe(2);
+    expect(quickStage([medi([{ type: "slots", package_code: "ALP-CB01", slots: [], quick: { next_from: null } }])], false)).toBe(2);
+    expect(quickStage([medi([{ type: "quick_confirm", package: {}, slot: {} }])], false)).toBe(3);
+    expect(quickStage([medi([{ type: "packages", packages: [] }])], false)).toBeNull();
+    expect(quickStage([medi([{ type: "booked", booking: {} }])], false)).toBeNull();
+  });
+});
+
+it("profileOf lấy tuổi và giới từ hồ sơ", () => {
+  const u = { birth_date: "1990-05-01", gender: "male" } as User;
+  expect(profileOf(u, new Date("2026-12-07"))).toEqual({ age: 36, gender: "male" });
+  expect(profileOf({ ...u, gender: null }, new Date("2026-12-07"))).toBeNull();
+  expect(profileOf(null)).toBeNull();
+});
+
+it("nhận biết khối mới", () => {
+  expect(isKnownBlock({ type: "quick_confirm" })).toBe(true);
+  expect(isKnownBlock({ type: "quick_gate" })).toBe(true);
 });
