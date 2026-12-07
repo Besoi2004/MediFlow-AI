@@ -11,7 +11,7 @@ export function QuickConfirmCard({ block, loggedIn, busy, onQuick }: {
   block: Extract<Block, { type: "quick_confirm" }>;
   loggedIn?: boolean;
   busy?: boolean;
-  onQuick(cmd: QuickCommand): void;
+  onQuick?: (cmd: QuickCommand) => void; // không có (màn hình tư vấn viên): chỉ hiện dữ liệu, không nút, không form đăng nhập
 }) {
   const { package: pkg, slot } = block;
   return (
@@ -40,7 +40,7 @@ export function QuickConfirmCard({ block, loggedIn, busy, onQuick }: {
           </li>
         </ul>
         <p className="text-xl font-semibold text-ink tabular-nums">{formatVnd(pkg.price_vnd)}</p>
-        {loggedIn && (
+        {onQuick && loggedIn && (
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" size="sm" disabled={busy} onClick={() => onQuick({ action: "slots", package_code: pkg.code })}>
               Đổi giờ
@@ -51,7 +51,7 @@ export function QuickConfirmCard({ block, loggedIn, busy, onQuick }: {
           </div>
         )}
       </div>
-      {!loggedIn && <InlineLogin title="Đăng nhập để Medi giữ chỗ cho bạn nè" />}
+      {onQuick && !loggedIn && <InlineLogin title="Đăng nhập để Medi giữ chỗ cho bạn nè" />}
     </div>
   );
 }

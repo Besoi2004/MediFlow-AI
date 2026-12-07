@@ -26,6 +26,7 @@ export function BlockView({ block, busy, onQuick, onRestart, loggedIn }: {
   switch (block.type) {
     case "packages": {
       const { quick } = block;
+      const next = quick?.next_offset ?? null;
       const label = quick ? "Chọn gói này" : "Đặt gói này";
       const none = block.packages.length === 0;
       return (
@@ -39,16 +40,18 @@ export function BlockView({ block, busy, onQuick, onRestart, loggedIn }: {
               action={onQuick ? { label, disabled: busy, onClick: () => onQuick({ action: "slots", package_code: p.code }) } : undefined}
             />
           ))}
-          {onQuick && quick && quick.next_offset !== null && (
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => onQuick({ ...quick.search, action: "search", offset: quick.next_offset! })}>
+          {onQuick && quick && next !== null && (
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => onQuick({ ...quick.search, action: "search", offset: next })}>
               Xem thêm
             </Button>
           )}
           {onQuick && quick && quick.total === 0 && (
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" disabled={busy} onClick={() => onRestart?.()}>
-                Đổi lựa chọn
-              </Button>
+              {onRestart && (
+                <Button variant="outline" size="sm" disabled={busy} onClick={onRestart}>
+                  Đổi lựa chọn
+                </Button>
+              )}
               {quick.search.city && (
                 <Button size="sm" disabled={busy} onClick={() => onQuick({ ...quick.search, city: null, offset: 0 })}>
                   Tìm ở mọi khu vực
@@ -124,7 +127,6 @@ export function BlockView({ block, busy, onQuick, onRestart, loggedIn }: {
       );
     }
     case "quick_confirm":
-      if (!onQuick) return null;
       return <QuickConfirmCard block={block} loggedIn={loggedIn} busy={busy} onQuick={onQuick} />;
     case "quick_gate":
       if (!onQuick) return null;

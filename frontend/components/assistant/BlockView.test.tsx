@@ -162,6 +162,17 @@ describe("BlockView của luồng đặt khám nhanh", () => {
     expect(queryButton("Xem thêm")).toBeNull();
     await render(<BlockView block={{ type: "quick_gate", retry: null }} />);
     expect(host.querySelector("button")).toBeNull();
+    await render(<BlockView block={{ type: "quick_confirm", package: PKG, slot: slots.slots[0] }} />);
+    for (const t of ["ALP-CB01", "Khám tổng quát cơ bản", "Bệnh viện Alpha (mô phỏng)", "Hà Nội", "18–59 tuổi"]) expect(host.textContent).toContain(t);
+    expect(host.textContent).toContain("1.200.000");
+    expect(host.querySelector("button")).toBeNull();
+    expect(host.querySelector('[data-testid="login"]')).toBeNull();
+  });
+
+  it("không có onRestart thì không có nút Đổi lựa chọn", async () => {
+    await render(<BlockView onQuick={vi.fn()} block={{ type: "packages", packages: [], quick: { search: SEARCH, total: 0, next_offset: null } }} />);
+    expect(queryButton("Đổi lựa chọn")).toBeNull();
+    expect(queryButton("Tìm ở mọi khu vực")).not.toBeNull();
   });
 });
 
