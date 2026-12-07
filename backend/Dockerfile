@@ -22,6 +22,6 @@ COPY . .
 RUN useradd --create-home --uid 1000 app
 USER app
 
-# Mỗi lần khởi động chạy migration trước (chạy lại không sao), rồi mới mở API.
-# Render đặt PORT; chạy trên máy thì mặc định 8000.
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Mỗi lần khởi động: chạy migration (chạy lại không sao), thêm khung giờ 14 ngày tới (lỗi thì vẫn mở API),
+# rồi mới mở API. Render đặt PORT; chạy trên máy thì mặc định 8000.
+CMD ["sh", "-c", "alembic upgrade head && { python -m scripts.topup_slots || echo 'Không thêm được khung giờ'; } && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
