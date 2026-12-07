@@ -1,10 +1,10 @@
 """scripts/smoke.py chạy với API trong test (TestClient), trợ lý dùng model giả: không gọi Gemini."""
+import httpx
 from conftest import tomorrow_at
 from langchain_core.messages import AIMessage
 from sqlalchemy import select
 
 from app.models import Booking
-from scripts import smoke
 from scripts.smoke import run_checks
 
 
@@ -41,17 +41,58 @@ def test_with_chat_requires_packages_block(client, catalog, make_slot, agent_wit
     assert not run_checks(client, with_chat=True)[-1].ok
 
 
-def test_quick_booking_is_cancelled_even_when_book_turn_fails_check(client, db, catalog, make_slot, agent_with, monkeypatch):
+def _break_book_turn(client, monkeypatch, mutate):
+    """Sau khi lệnh book đã tạo lịch thật, đổi phản hồi mà smoke nhận được."""
+    real = client.post
+
+    def post(url, *args, **kwargs):
+        r = real(url, *args, **kwargs)
+        if str(url).endswith("/quick") and (kwargs.get("json") or {}).get("action") == "book":
+            return mutate(r)
+        return r
+
+    monkeypatch.setattr(client, "post", post)
+
+
+def _run_with_broken_book(client, db, make_slot, agent_with, monkeypatch, mutate):
     agent_with()
     make_slot("ALP", tomorrow_at(9))
-    real = smoke._blocks
-
-    def wrong_on_book(turn, remaining):
-        if any(b.get("type") == "booked" for m in turn["messages"] for b in m["blocks"]):
-            raise smoke.StepFailed("giả lập lỗi sau khi đặt")
-        return real(turn, remaining)
-
-    monkeypatch.setattr(smoke, "_blocks", wrong_on_book)
+    _break_book_turn(client, monkeypatch, mutate)
     results = run_checks(client)
-    assert not results[-1].ok and "giả lập" in results[-1].reason
+    assert not results[-1].ok
     assert db.scalars(select(Booking.status)).all() == ["cancelled", "cancelled"]
+    return results[-1]
+
+
+def test_quick_booking_cancelled_when_book_turn_fails_check(client, db, catalog, make_slot, agent_with, monkeypatch):
+    def wrong_quota(r):
+        body = r.json()
+        body["remaining_today"] += 1
+        return httpx.Response(200, json=body, request=r.request)
+
+    last = _run_with_broken_book(client, db, make_slot, agent_with, monkeypatch, wrong_quota)
+    assert "lượt chat" in last.reason
+
+
+def test_quick_booking_cancelled_when_book_response_is_500(client, db, catalog, make_slot, agent_with, monkeypatch):
+    _run_with_broken_book(client, db, make_slot, agent_with, monkeypatch,
+                          lambda r: httpx.Response(500, text="lỗi", request=r.request))
+
+
+def test_quick_booking_cancelled_when_book_request_raises(client, db, catalog, make_slot, agent_with, monkeypatch):
+    def boom(r):
+        raise httpx.ReadTimeout("mất phản hồi", request=r.request)
+
+    _run_with_broken_book(client, db, make_slot, agent_with, monkeypatch, boom)
+
+
+def test_quick_booking_cancelled_when_booked_block_has_no_id(client, db, catalog, make_slot, agent_with, monkeypatch):
+    def no_id(r):
+        body = r.json()
+        for m in body["messages"]:
+            for b in m["blocks"]:
+                if b.get("type") == "booked":
+                    b["booking"] = {}
+        return httpx.Response(200, json=body, request=r.request)
+
+    _run_with_broken_book(client, db, make_slot, agent_with, monkeypatch, no_id)
