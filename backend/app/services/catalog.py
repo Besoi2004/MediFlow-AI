@@ -1,7 +1,8 @@
 """Bệnh viện, lọc/chi tiết/so sánh gói."""
+from collections.abc import Sequence
 from typing import Literal
 
-from sqlalchemy import any_, literal, or_, select
+from sqlalchemy import any_, literal, not_, or_, select
 from sqlalchemy.orm import Session, contains_eager, selectinload
 
 from app.models import Hospital, Package
@@ -45,6 +46,8 @@ def search_packages(
     gender: Literal["male", "female"] | None = None,
     age: int | None = None,
     price_max: int | None = None,
+    age_range: tuple[int, int | None] | None = None,
+    exclude_tags: Sequence[str] = (),
 ) -> list[Package]:
     q = _active_packages()
     if hospital_code:
@@ -57,6 +60,13 @@ def search_packages(
         q = q.where(Package.gender_scope.in_(("any", gender)))
     if age is not None:
         q = q.where(Package.age_min <= age, or_(Package.age_max.is_(None), Package.age_max >= age))
+    if age_range is not None:
+        lo, hi = age_range
+        if hi is not None:
+            q = q.where(Package.age_min <= hi)
+        q = q.where(or_(Package.age_max.is_(None), Package.age_max >= lo))
+    for t in exclude_tags:
+        q = q.where(not_(literal(t) == any_(Package.tags)))
     if price_max is not None:
         q = q.where(Package.price_vnd <= price_max)
     return list(db.scalars(q.order_by(Package.price_vnd, Package.code)))

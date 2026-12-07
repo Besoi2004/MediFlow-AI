@@ -2,6 +2,7 @@ import pytest
 from sqlalchemy import update
 
 from app.models import Package
+from app.services.catalog import search_packages
 
 
 def test_filter_male_35(client, catalog):
@@ -78,3 +79,19 @@ def test_package_detail_has_items_with_prep(client, catalog):
 
 def test_negative_age_rejected(client, catalog):
     assert client.get("/api/packages", params={"age": -1}).status_code == 422
+
+
+def test_age_range_keeps_packages_overlapping_the_group(db, catalog):
+    codes = [p.code for p in search_packages(db, gender="male", age_range=(30, 39))]
+    assert codes == ["GAM-DN", "GAM-CB01", "ALP-CB01", "BET-CB01", "BET-THN", "ALP-TQNAM", "BET-TQNAM"]
+
+
+def test_age_range_open_ended_group(db, catalog):
+    codes = {p.code for p in search_packages(db, age_range=(60, None))}
+    assert {"ALP-CAOTUOI", "GAM-CAOTUOI", "GAM-DN", "ALP-CB01"} <= codes
+    assert "BET-THN" not in codes  # 18–45 không giao 60+
+
+
+def test_exclude_tags(db, catalog):
+    codes = [p.code for p in search_packages(db, gender="male", age_range=(30, 39), exclude_tags=("doanh-nghiep",))]
+    assert "GAM-DN" not in codes and codes[0] == "GAM-CB01"
