@@ -10,7 +10,8 @@ PLACEHOLDER_SECRET = "doi-gia-tri-nay"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
+    # hide_input_in_errors: lỗi cấu hình hiện trong log (Render), không được in giá trị secret ra.
+    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore", hide_input_in_errors=True)
 
     database_url: str
     test_database_url: str | None = None
