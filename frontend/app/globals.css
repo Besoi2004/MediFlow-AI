@@ -164,3 +164,41 @@
     @apply font-medium text-action underline-offset-4 transition-colors hover:text-action-hover hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
   }
 }
+
+/* Medi: chớp mắt, nhún, thở, và hiện bảng giới thiệu. Tắt hết khi khách chọn giảm chuyển động. */
+@keyframes medi-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+@keyframes medi-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes medi-breath {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes medi-pop {
+  0% { opacity: 0; scale: 0.92; }
+  70% { opacity: 1; scale: 1.03; }
+  100% { opacity: 1; scale: 1; }
+}
+.medi-blink {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: medi-blink 4s infinite;
+}
+.medi-bob {
+  animation: medi-bob 2.6s ease-in-out infinite;
+}
+.medi-breath {
+  animation: medi-breath 3s ease-in-out infinite;
+}
+.medi-pop {
+  animation: medi-pop 0.28s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .medi-blink, .medi-bob, .medi-breath, .medi-pop {
+    animation: none;
+  }
+}
