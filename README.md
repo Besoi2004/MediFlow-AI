@@ -39,6 +39,51 @@ uv run pytest
 
 Test chạy trên database `mediflow_test` trong Postgres của Docker (tự tạo nếu chưa có), nên cần `docker compose up -d` trước.
 
+## Deploy
+
+Bản đang chạy: https://medi-flow-ai-one.vercel.app
+
+| Dịch vụ | Vai trò | Gói |
+|---|---|---|
+| Vercel | Frontend Next.js. Trình duyệt chỉ gọi domain Vercel; rewrite chuyển `/api/*` sang Render, nên cookie đăng nhập thuộc domain Vercel | Hobby |
+| Render | Backend FastAPI chạy từ `backend/Dockerfile`; mỗi lần khởi động chạy `alembic upgrade head`, `scripts.topup_slots` (thêm khung giờ 14 ngày tới) rồi `uvicorn` | Free, region **Oregon** |
+| Neon | Postgres + pgvector (dữ liệu, checkpoint của trợ lý, RAG) | Free, region **aws-us-west-2** |
+
+Backend và database đặt ở Mỹ vì Gemini từ chối IP của Render Singapore (`400 FAILED_PRECONDITION: User location is not supported`). Hai dịch vụ phải cùng region, nếu không mỗi truy vấn chậm thêm khoảng 170 ms.
+
+**Biến môi trường** (chỉ ghi tên; giá trị nằm trong file không commit `backend/.env.render`):
+- Render: `DATABASE_URL`, `JWT_SECRET`, `GUEST_COOKIE_SECRET`, `COOKIE_SECURE=true`, `LLM_PROVIDER`, `LLM_MODEL`, `GOOGLE_API_KEY`, `EMBEDDING_MODEL`, `EMBEDDING_DIM`, `CHAT_DAILY_LIMIT_PER_USER`, `CHAT_DAILY_LIMIT_PER_GUEST`, `CHAT_DAILY_LIMIT_ALL_GUESTS`. Trên Render: Root Directory `backend`, Runtime Docker, Health Check Path `/api/health`.
+- Vercel: `BACKEND_URL=https://<dịch-vụ>.onrender.com` (không có `/` cuối). Next.js đọc biến này lúc build, nên đổi xong phải **Redeploy**.
+
+`JWT_SECRET` và `GUEST_COOKIE_SECRET` của production khác bản dev, mỗi cái tạo bằng `uv run python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+
+**Migration và seed sang Neon** (chạy từ máy local, vì Render gói free không có shell). `DATABASE_URL` là chuỗi **direct** (không qua pooler) lấy bằng `neon connection-string --project-id <id>`, đổi tiền tố thành `postgresql+psycopg://`, giữ `?sslmode=require`:
+
+```powershell
+cd backend
+$env:DATABASE_URL="postgresql+psycopg://...neon.tech/neondb?sslmode=require&channel_binding=require"
+$env:SEED_CONSULTANT_PASSWORD="..."; $env:SEED_CUSTOMER_PASSWORD="..."   # mật khẩu production, khác bản dev
+uv run alembic upgrade head
+uv run python -m scripts.seed
+Remove-Item Env:DATABASE_URL   # để lần chạy test sau không trỏ nhầm sang Neon
+```
+
+Migration tự bật extension `vector`. Lưu chuỗi kết nối và mật khẩu seed trong `backend/.env.neon` (đã nằm trong `.gitignore`), đừng ghi vào `backend/.env`: chạy local và test phải dùng Postgres trong Docker.
+
+**Kiểm tra nhanh sau deploy:**
+
+```powershell
+cd backend
+uv run python -m scripts.smoke --base-url https://medi-flow-ai-one.vercel.app --with-chat
+```
+
+Script in `[ĐẠT]` / `[SAI]` từng bước (health, danh mục, đăng ký, cookie, đặt rồi hủy lịch, trợ lý); có bước sai thì exit code 1. `--with-chat` tốn vài lượt Gemini. Mỗi lần chạy để lại một tài khoản `smoke-<uuid8>@mediflow.test`. Trợ lý trả "đang bận" thì xem dòng `agent failed:` trong log Render.
+
+**Giới hạn gói miễn phí** (kiểm tra 2026-12-07):
+- Render Free: 0,1 CPU, 512 MB RAM; ngủ sau 15 phút không có request, lần gọi đầu mất khoảng 1 phút (giao diện hiện "Máy chủ đang khởi động…"); 750 giờ chạy mỗi tháng cho cả workspace.
+- Neon Free: mỗi project 1 GB lưu trữ, 100 CU-giờ và 5 GB truyền dữ liệu mỗi tháng; compute tự tắt sau 5 phút không dùng, bật lại trong vài trăm mili giây.
+- Vercel Hobby: miễn phí, chỉ cho dự án phi thương mại.
+
 ## Chạy trên máy khác
 
 File `backend/.env` không nằm trong git, nên trên máy mới phải tạo lại.

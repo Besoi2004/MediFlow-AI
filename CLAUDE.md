@@ -12,7 +12,7 @@ Dự án tự học theo đề VMEC-15: nền tảng đặt lịch gói khám đ
 | 3 | `docs/superpowers/plans/2026-11-21-plan-3-giao-dien-dat-kham.md` | xong |
 | 4 | `docs/superpowers/plans/2026-11-21-plan-4-agent.md` | xong |
 | 5 | `docs/superpowers/plans/2026-11-21-plan-5-tro-ly-tren-giao-dien.md` | xong |
-| 6 | `docs/superpowers/plans/2026-11-21-plan-6-deploy.md` | chưa làm |
+| 6 | `docs/superpowers/plans/2026-11-21-plan-6-deploy.md` | xong |
 
 Làm xong một kế hoạch thì sửa cột trạng thái ở bảng này trong cùng commit cuối.
 
@@ -30,4 +30,5 @@ Làm xong một kế hoạch thì sửa cột trạng thái ở bảng này tron
 - Frontend (Next.js 16): đọc `frontend/AGENTS.md` trước khi viết code Next.js; tài liệu đúng phiên bản nằm ở `frontend/node_modules/next/dist/docs/`.
 - Cấu trúc frontend (từ Kế hoạch 3): trang app nằm trong route group `frontend/app/(app)/` (layout riêng nạp Tailwind + shadcn); trang chủ `frontend/app/page.tsx` dựng theo taste-skill, nạp bộ kit nguyên văn ở `frontend/public/assets/` (không sửa các file đó) và CSS riêng `frontend/public/home.css`. Liên kết giữa trang chủ và trang app dùng `<a>` (tải lại cả trang).
 - Máy mới: xem mục "Chạy trên máy khác" trong `README.md`.
+- Production (Kế hoạch 6, xem mục "Deploy" trong `README.md`): https://medi-flow-ai-one.vercel.app (Vercel) → https://mediflow-ai-1-bsan.onrender.com (Render, Oregon) → Neon project `misty-dust-42165334` (aws-us-west-2). Secret production nằm trong `backend/.env.render` và `backend/.env.neon` (không commit, không in ra). Kiểm tra: `cd backend; uv run python -m scripts.smoke --base-url https://medi-flow-ai-one.vercel.app --with-chat`.
 - Đồ thị tri thức của repo nằm ở `graphify-out/`: đọc `GRAPH_REPORT.md` để nắm cấu trúc, hỏi sâu bằng `/graphify query "..."`. Làm xong mỗi kế hoạch thì chạy `/graphify --update` rồi commit lại `graphify-out/`.

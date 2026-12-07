@@ -489,10 +489,16 @@ Mỗi giai đoạn kết thúc bằng test xanh và một commit. App **dùng đ
 | Flash-Lite gọi tool tiếng Việt kém | Điểm dừng ở Giai đoạn 0; đổi model chỉ qua `.env`. App vẫn dùng được không cần agent |
 | Google đổi giới hạn free tier | Giới hạn tin nhắn theo người dùng; đổi model/nhà cung cấp qua `.env` |
 | Luật từ khóa bỏ sót cách nói khác | Lớp 2 `check_symptoms`; disclaimer; đây là dự án học, không phải thiết bị y tế |
-| Render free ngủ sau một lúc không dùng, lần gọi đầu chậm | Chấp nhận với dự án học tập |
+| Render free ngủ sau một lúc không dùng, lần gọi đầu chậm | Chấp nhận với dự án học tập; giao diện hiện "Máy chủ đang khởi động…" sau 5 giây |
+| Gemini từ chối IP máy chủ (`400 FAILED_PRECONDITION: User location is not supported`) | Gặp thật với Render Singapore (2026-12-07): chuyển Render + Neon sang Oregon. Log `agent failed:` ghi mã và thông báo của Google để chẩn đoán |
 | Dữ liệu free tier bị Google dùng | Chỉ dữ liệu mô phỏng, che PII trước khi gửi |
 | Bot hoặc người lạ spam chat khi chưa đăng nhập | Giới hạn tổng 200 tin/ngày cho mọi khách; nếu cần, thêm Cloudflare Turnstile |
 | Khối lượng frontend lớn | Dùng shadcn/ui; trợ lý dùng lại component; làm giao diện đặt khám trước agent |
+
+**Giới hạn gói miễn phí, kiểm tra lúc deploy (2026-12-07):**
+- **Render Free:** 0,1 CPU, 512 MB RAM; ngủ sau 15 phút không có request, thức lại mất khoảng 1 phút; 750 giờ chạy mỗi tháng cho cả workspace (hết giờ thì mọi dịch vụ free bị tạm dừng tới đầu tháng sau); không có shell.
+- **Neon Free:** mỗi project 1 GB lưu trữ, 100 CU-giờ/tháng, 5 GB truyền dữ liệu/tháng; compute tự tắt sau 5 phút không dùng (không đổi được), bật lại trong vài trăm mili giây; project không bị tạm dừng vì ít hoạt động.
+- **Vercel Hobby:** miễn phí, chỉ cho dự án phi thương mại.
 
 ## 16. Để builder tự quyết
 
