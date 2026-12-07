@@ -2,7 +2,7 @@
 import uuid
 from typing import Annotated, NoReturn
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from langchain_core.embeddings import Embeddings
 from langgraph.graph.state import CompiledStateGraph
 
@@ -12,7 +12,7 @@ from app.auth import optional_user, require_role
 from app.db import DbSession
 from app.guest import ensure_guest, read_guest
 from app.models import User
-from app.schemas import ConfirmIn, ConversationOut, MessageIn, TurnOut
+from app.schemas import ConfirmIn, ConversationOut, MessageIn, QuickCommand, TurnOut
 from app.services import chat
 from app.services.chat import ChatError
 
@@ -29,6 +29,10 @@ _ERRORS = {
     "quota_guest": (429, "Bạn đã dùng hết lượt cho khách, đăng nhập để trò chuyện tiếp"),
     "quota_all_guests": (429, "Trợ lý đang quá tải với khách chưa đăng nhập, đăng nhập để trò chuyện tiếp"),
     "no_pending": (409, "Không có lịch nào đang chờ xác nhận"),
+    "login_required": (401, "Bạn đăng nhập để Medi đặt lịch giúp nhé"),
+    "not_customer": (403, "Chỉ tài khoản khách hàng mới đặt được lịch"),
+    "need_age_gender": (422, "Bạn chọn nhóm tuổi và giới tính giúp Medi nhé"),
+    "quota_quick": (429, "Hôm nay bạn đã bấm quá nhiều lần, hãy thử lại vào ngày mai"),
 }
 
 
@@ -79,5 +83,16 @@ def confirm(conv_id: uuid.UUID, body: ConfirmIn, db: DbSession, agent: Agent, em
     try:
         conv = chat.get_conversation(db, conv_id, user=user, guest_id=None)
         return chat.confirm(db, agent, conv, approved=body.approved, user=user, embeddings=embeddings)
+    except ChatError as e:
+        _raise(e)
+
+
+@router.post("/{conv_id}/quick", response_model=TurnOut)
+def quick(conv_id: uuid.UUID, body: Annotated[QuickCommand, Body()], request: Request, db: DbSession, agent: Agent,
+          user: MaybeUser):
+    guest_id = _guest(request, user)
+    try:
+        conv = chat.get_conversation(db, conv_id, user=user, guest_id=guest_id)
+        return chat.run_quick(db, agent, conv, body, user=user, guest_id=guest_id)
     except ChatError as e:
         _raise(e)

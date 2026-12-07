@@ -13,16 +13,20 @@ from langgraph.types import Command
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.agent.graph import pending_reply, turn_input
+from app.agent.graph import finish_blocks, pending_reply, turn_input
 from app.agent.llm import message_text
 from app.agent.state import AgentContext
 from app.config import get_settings
 from app.models import Alert, ChatMessage, Conversation, User
 from app.safety.pii import redact
-from app.schemas import ConversationOut, MessageOut, TurnOut
+from app.schemas import ConversationOut, MessageOut, QuickClearEmergency, QuickCommand, TurnOut
+from app.services import quick
+from app.services.quick import CLEARED_TEXT, QuickError, QuickStep
 from app.textnorm import VN_TZ, today_vn
 
 log = logging.getLogger(__name__)
+
+QUICK_DAILY_LIMIT = 200  # lệnh mỗi ngày của một tài khoản hoặc một guest_id (lệnh không trừ lượt chat)
 
 BUSY = "Xin lỗi, trợ lý đang bận. Bạn thử lại sau ít phút nhé."
 CONFIRM_HINT = "Bạn kiểm tra thông tin bên dưới rồi bấm Xác nhận để đặt lịch nhé."
@@ -32,7 +36,7 @@ _NOT_RUN = "Không chạy vì khách đã gửi tin nhắn khác."
 
 
 class ChatError(Exception):
-    """code: conversation_not_found | quota_user | quota_guest | quota_all_guests | no_pending."""
+    """code: conversation_not_found | quota_user | quota_guest | quota_all_guests | no_pending | login_required | not_customer | need_age_gender | quota_quick."""
 
     def __init__(self, code: str):
         super().__init__(code)
@@ -86,7 +90,7 @@ def remaining_today(db: Session, *, user: User | None, guest_id: uuid.UUID | Non
     return max(0, _quota(db, user=user, guest_id=guest_id)[0])
 
 
-def _age(birth: date | None) -> int | None:
+def age_of(birth: date | None) -> int | None:
     if birth is None:
         return None
     today = today_vn()
@@ -94,7 +98,7 @@ def _age(birth: date | None) -> int | None:
 
 
 def agent_context(db: Session, user: User | None, embeddings: Embeddings) -> AgentContext:
-    return AgentContext(db=db, user_id=user.id if user else None, user_age=_age(user.birth_date) if user else None,
+    return AgentContext(db=db, user_id=user.id if user else None, user_age=age_of(user.birth_date) if user else None,
                         user_gender=user.gender if user else None, embeddings=embeddings)
 
 
@@ -216,6 +220,55 @@ def send_message(db: Session, agent: CompiledStateGraph, conv: Conversation, *, 
     replied = _save(db, conv, "assistant", answer, blocks=blocks)
     return TurnOut(messages=[MessageOut.model_validate(asked), MessageOut.model_validate(replied)],
                    pending_confirmation=pending, remaining_today=remaining_today(db, user=user, guest_id=guest_id))
+
+
+_NO_RETRY_TEXT = "Cảm ơn bạn đã cho Medi biết nhé. Khi cần tìm gói khám, bạn bấm \"Đặt khám nhanh\" để mình giúp liền nè."
+
+
+def run_quick(db: Session, agent: CompiledStateGraph, conv: Conversation, cmd: QuickCommand, *, user: User | None,
+              guest_id: uuid.UUID | None) -> TurnOut:
+    """Lệnh đặt khám nhanh: không gọi Gemini, không trừ lượt chat. Lưu tin (source="quick") rồi ghi cặp tin vào
+    checkpoint để chat tự do về sau thấy các lựa chọn."""
+    clearing = isinstance(cmd, QuickClearEmergency)
+    target = cmd.retry if clearing else cmd
+    if target is not None and target.action == "book":
+        if user is None:
+            raise ChatError("login_required")
+        if user.role != "customer":
+            raise ChatError("not_customer")
+
+    owner = ((Conversation.user_id == user.id,) if user
+             else (Conversation.user_id.is_(None), Conversation.guest_id == guest_id))
+    if _count_today(db, *owner, source="quick") >= QUICK_DAILY_LIMIT:
+        raise ChatError("quota_quick")
+
+    profile = None
+    if user is not None and user.birth_date is not None and user.gender is not None:
+        profile = (age_of(user.birth_date), user.gender)
+    abandon_pending(agent, conv)
+    values = agent.get_state(_cfg(conv)).values
+
+    try:
+        if target is None:
+            step = QuickStep(CLEARED_TEXT, _NO_RETRY_TEXT, [], {"action": "clear_emergency"})
+        else:
+            step = quick.run_command(db, target, user_id=user.id if user else None, profile=profile)
+            if clearing:
+                step.user_text = CLEARED_TEXT
+    except QuickError as e:
+        raise ChatError(e.code) from e
+
+    asked = _save(db, conv, "user", step.user_text, source="quick")
+    replied = _save(db, conv, "assistant", step.medi_text, source="quick",
+                    blocks=finish_blocks(step.blocks, values.get("conversation_flag")))
+    cleared = True if clearing else values.get("emergency_cleared", False)
+    try:
+        agent.update_state(_cfg(conv), {"messages": quick.checkpoint_messages(step), "emergency_cleared": cleared},
+                           as_node="output_guard")
+    except Exception as e:  # noqa: BLE001 - tin đã lưu: vẫn trả kết quả, chat tự do sau đó có thể thiếu ngữ cảnh
+        log.warning("quick checkpoint failed: %s", type(e).__name__)
+    return TurnOut(messages=[MessageOut.model_validate(asked), MessageOut.model_validate(replied)],
+                   pending_confirmation=None, remaining_today=remaining_today(db, user=user, guest_id=guest_id))
 
 
 def confirm(db: Session, agent: CompiledStateGraph, conv: Conversation, *, approved: bool, user: User,
