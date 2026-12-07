@@ -43,3 +43,6 @@ next-env.d.ts
 
 .taste-skill/
 shots/
+
+# CSS của Medi trên trang chủ, dựng bằng npm run medi-css
+public/medi/

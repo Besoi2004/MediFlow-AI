@@ -9,7 +9,6 @@ import {
   EMPTY_CHAT,
   loadConversationId,
   markIntroSeen,
-  markSeen,
   resolveConversation,
   safeStorage,
   saveConversationId,
@@ -158,7 +157,6 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     setBusy(true);
     setError(null);
     setNotice(null);
-    markSeen(safeStorage());
     const epoch = epochRef.current;
     // hiện ngay, giữ qua mọi lần tải hội thoại; thay bằng bản đã che thông tin cá nhân khi có trả lời
     dispatch({ type: "sending", message: { role: "user", text, blocks: [], created_at: new Date().toISOString() } });

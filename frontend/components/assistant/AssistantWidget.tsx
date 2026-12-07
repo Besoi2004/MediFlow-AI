@@ -29,7 +29,6 @@ import {
   quickStage,
   safeStorage,
   shouldShowIntro,
-  takeAsk,
   urlRequest,
 } from "@/lib/assistant";
 import { cn } from "@/lib/utils";
@@ -50,12 +49,12 @@ export function AssistantWidget() {
     typingRef.current = typing;
   }, []);
 
-  // Trang chủ mở trợ lý bằng /packages?tro-ly=1 (kèm câu hỏi đã cất, hoặc ?hoi=). Trả true khi đã mở theo link.
+  // Link mở trợ lý: /packages?tro-ly=1 (kèm ?hoi=). Trả true khi đã mở theo link.
   // Effect event: đọc send mới nhất (send đổi theo ngữ cảnh trang) mà effect mount không phải chạy lại.
   const openFromLink = useEffectEvent(() => {
     const url = new URL(window.location.href);
-    if (!urlRequest(url.searchParams)) return false;
-    const req = urlRequest(url.searchParams, takeAsk(safeStorage("session"), Date.now()))!;
+    const req = urlRequest(url.searchParams);
+    if (!req) return false;
     url.searchParams.delete("tro-ly");
     url.searchParams.delete("hoi");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);

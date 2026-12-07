@@ -10,7 +10,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 // Bàn phím điện thoại thu nhỏ trang thay vì che: ô nhập của trợ lý luôn nằm trên bàn phím (Review Focus 4)
 export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
-// Trợ lý chỉ có ở trang app: trang chủ nạp bộ kit riêng, không có Tailwind (trang chủ mở trợ lý bằng link sang đây).
+// Trợ lý của trang app. Trang chủ nạp bộ kit riêng, không có Tailwind: Medi ở đó nằm trong Shadow DOM (HomeMedi).
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <AssistantProvider>

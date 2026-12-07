@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 
+import { AssistantProvider } from "@/components/assistant/AssistantProvider";
 import { HomeAccountLink } from "@/components/home/HomeAccountLink";
-import { HomeAskAssistant, HomeAssistantLauncher } from "@/components/home/HomeAssistant";
+import { HomeAskAssistant } from "@/components/home/HomeAssistant";
+import { HomeMedi } from "@/components/home/HomeMedi";
 import { KitScripts } from "@/components/home/KitScripts";
 
 /*
@@ -13,6 +15,7 @@ import { KitScripts } from "@/components/home/KitScripts";
   nhịp: các phần ôm sát nội dung, không cao đúng một màn hình (người dùng thấy trống trải; xem public/home.css)
   mark stack · effect silk-folds trong khung [data-visual] duy nhất (#so-sanh) · moment pinned-chapters (#cach-dat)
   Liên kết sang trang app dùng <a> (tải lại cả trang): trang app không nạp kit, trang chủ không nạp Tailwind.
+  Medi (ô Hỏi Medi, bảng giới thiệu, khung chat) nằm trong Shadow DOM với bản Tailwind riêng: components/home/HomeMedi.tsx.
 */
 
 export const metadata: Metadata = {
@@ -100,7 +103,7 @@ const HOSPITALS = [
 
 export default function Home() {
   return (
-    <>
+    <AssistantProvider>
       {KIT.map((f) => (
         <link key={f} rel="stylesheet" precedence="kit" href={`/assets/${f}`} />
       ))}
@@ -844,8 +847,8 @@ export default function Home() {
         </div>
       </footer>
 
-      <HomeAssistantLauncher />
+      <HomeMedi />
       <KitScripts />
-    </>
+    </AssistantProvider>
   );
 }

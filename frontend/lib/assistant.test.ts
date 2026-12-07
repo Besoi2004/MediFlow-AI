@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ApiError, type ChatMessage, type User } from "./api";
 import {
-  ASK_KEY,
   type ChatAction,
   chatReducer,
   CONV_KEY,
@@ -14,18 +13,13 @@ import {
   loadConversationId,
   makePageContext,
   markIntroSeen,
-  markSeen,
+  MEDI_SUGGESTIONS,
   profileOf,
   quickStage,
   resolveConversation,
   richText,
-  saveAsk,
   saveConversationId,
-  SEEN_KEY,
-  shouldAutoOpen,
   shouldShowIntro,
-  SUGGESTIONS,
-  takeAsk,
   urlRequest,
 } from "./assistant";
 
@@ -48,22 +42,6 @@ const broken = {
     throw new Error("blocked");
   },
 };
-
-describe("auto open", () => {
-  it("opens once", () => {
-    const s = memory();
-    expect(shouldAutoOpen(s)).toBe(true);
-    markSeen(s);
-    expect(shouldAutoOpen(s)).toBe(false);
-    expect(s.getItem(SEEN_KEY)).toBe("1");
-  });
-  it("never opens without storage", () => { // Review Focus 1
-    expect(shouldAutoOpen(null)).toBe(false);
-    expect(shouldAutoOpen(broken)).toBe(false);
-    expect(() => markSeen(broken)).not.toThrow();
-    expect(() => markSeen(null)).not.toThrow();
-  });
-});
 
 describe("conversation id", () => {
   it("saves, loads and clears", () => {
@@ -209,45 +187,16 @@ describe("richText", () => { // Gemini hay viết markdown: chỉ hiểu chữ �
   });
 });
 
-describe("saveAsk / takeAsk", () => { // ô "Hỏi trợ lý" ở trang chủ cất câu hỏi vào sessionStorage rồi chuyển trang
-  it("reads the question once", () => {
-    const s = memory();
-    saveAsk(s, "  gói tim mạch ở Đà Nẵng  ", 1000);
-    expect(takeAsk(s, 2000)).toBe("gói tim mạch ở Đà Nẵng");
-    expect(takeAsk(s, 2000)).toBeNull();
-  });
-  it("drops a question left behind long ago", () => { // gõ ở trang chủ rồi bỏ dở: không được tự gửi ở lần mở sau
-    const s = memory();
-    saveAsk(s, "câu hỏi cũ", 1000);
-    expect(takeAsk(s, 1000 + 61_000)).toBeNull();
-    expect(s.getItem(ASK_KEY)).toBeNull();
-  });
-  it("caps length and never throws", () => {
-    const s = memory();
-    saveAsk(s, "x".repeat(3000), 0);
-    expect(takeAsk(s, 0)).toHaveLength(2000);
-    s.setItem(ASK_KEY, "không phải JSON");
-    expect(takeAsk(s, 0)).toBeNull();
-    expect(takeAsk(broken, 0)).toBeNull();
-    expect(takeAsk(null, 0)).toBeNull();
-    expect(saveAsk(broken, "x", 0)).toBe(false);
-  });
-});
-
-describe("urlRequest", () => { // trang chủ mở trợ lý bằng /packages?tro-ly=1&hoi=...
+describe("urlRequest", () => { // link mở trợ lý /packages?tro-ly=1&hoi=... (trang chủ khi không có JavaScript)
   it("sends a known suggestion", () => {
-    expect(urlRequest(new URLSearchParams({ "tro-ly": "1", hoi: SUGGESTIONS[0] }))).toEqual({ open: true, send: SUGGESTIONS[0] });
-  });
-  it("sends the question asked on the home page, but a clicked suggestion wins", () => {
-    expect(urlRequest(new URLSearchParams({ "tro-ly": "1" }), "gói tim mạch")).toEqual({ open: true, send: "gói tim mạch" });
-    expect(urlRequest(new URLSearchParams({ "tro-ly": "1", hoi: SUGGESTIONS[1] }), "câu hỏi cũ")).toEqual({ open: true, send: SUGGESTIONS[1] });
+    expect(urlRequest(new URLSearchParams({ "tro-ly": "1", hoi: MEDI_SUGGESTIONS[0] }))).toEqual({ open: true, send: MEDI_SUGGESTIONS[0] });
   });
   it("only prefills free text", () => {
     expect(urlRequest(new URLSearchParams({ "tro-ly": "1", hoi: "  gói tim mạch  " }))).toEqual({ open: true, prefill: "gói tim mạch" });
   });
   it("opens without text, ignores pages without the flag", () => {
     expect(urlRequest(new URLSearchParams({ "tro-ly": "1" }))).toEqual({ open: true });
-    expect(urlRequest(new URLSearchParams({ hoi: SUGGESTIONS[0] }))).toBeNull();
+    expect(urlRequest(new URLSearchParams({ hoi: MEDI_SUGGESTIONS[0] }))).toBeNull();
   });
   it("caps prefilled text at the message limit", () => {
     expect(urlRequest(new URLSearchParams({ "tro-ly": "1", hoi: "x".repeat(3000) }))?.prefill).toHaveLength(2000);

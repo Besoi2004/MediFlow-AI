@@ -22,48 +22,22 @@ import {
   type User,
 } from "./api";
 
-export const SEEN_KEY = "mediflow.assistant_seen";
 export const CONV_KEY = "mediflow.conversation_id";
-export const AUTO_OPEN_DELAY_MS = 2000;
 export const MOBILE_QUERY = "(max-width: 639px)";
 export const MAX_MESSAGE_LENGTH = 2000; // khớp MessageIn của backend
-
-// Viết sẵn, không gọi API (spec mục 10).
-export const WELCOME =
-  "Xin chào! Mình là trợ lý MediFlow. Mình giúp bạn chọn gói khám hợp tuổi và nhu cầu, so sánh gói, đặt lịch và hướng dẫn chuẩn bị trước khám.";
-export const SUGGESTIONS = ["Gói nào hợp với tôi?", "So sánh gói tổng quát", "Cần chuẩn bị gì trước khám?"];
 
 export type KVStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 // localStorage có thể bị chặn (ẩn danh, chính sách trình duyệt): thử ghi rồi xóa một khóa, lỗi thì không dùng.
-// kind "session": sessionStorage, chỉ sống trong tab này (câu hỏi gửi từ trang chủ).
-export function safeStorage(kind: "local" | "session" = "local"): KVStore | null {
+export function safeStorage(): KVStore | null {
   try {
-    const s = kind === "session" ? window.sessionStorage : window.localStorage;
+    const s = window.localStorage;
     const probe = "mediflow.probe";
     s.setItem(probe, "1");
     s.removeItem(probe);
     return s;
   } catch {
     return null;
-  }
-}
-
-// Không đọc được thì coi như đã thấy: không tự mở (Review Focus 1).
-export function shouldAutoOpen(s: KVStore | null): boolean {
-  if (!s) return false;
-  try {
-    return s.getItem(SEEN_KEY) !== "1";
-  } catch {
-    return false;
-  }
-}
-
-export function markSeen(s: KVStore | null): void {
-  try {
-    s?.setItem(SEEN_KEY, "1");
-  } catch {
-    // bị chặn: lần sau không đọc được nên cũng không tự mở
   }
 }
 
@@ -213,46 +187,14 @@ export function needsLogin(s: { needLogin: boolean; loggedIn: boolean; remaining
   return !s.loggedIn && !s.pending && (s.needLogin || s.remaining === 0);
 }
 
-// Ô "Hỏi trợ lý" ở trang chủ cất câu hỏi vào sessionStorage rồi mở /packages?tro-ly=1: câu hỏi không nằm trên URL
-// (lịch sử, nhật ký máy chủ), và trang lạ không ghi được vào đây. Đọc một lần rồi xóa; câu cất quá 1 phút
-// (gõ rồi bỏ dở) thì bỏ, không tự gửi ở lần mở trợ lý sau.
-export const ASK_KEY = "mediflow.assistant_ask";
-export const ASK_PAGE = "/packages?tro-ly=1";
-const ASK_MAX_AGE_MS = 60_000;
-
-export function saveAsk(s: KVStore | null, text: string, now: number): boolean {
-  try {
-    if (!s) return false;
-    s.setItem(ASK_KEY, JSON.stringify({ text, at: now }));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function takeAsk(s: KVStore | null, now: number): string | null {
-  try {
-    const raw = s?.getItem(ASK_KEY);
-    s?.removeItem(ASK_KEY);
-    if (!raw) return null;
-    const { text, at } = JSON.parse(raw) as { text?: unknown; at?: unknown };
-    if (typeof text !== "string" || typeof at !== "number" || now - at > ASK_MAX_AGE_MS) return null;
-    return text.trim().slice(0, MAX_MESSAGE_LENGTH) || null;
-  } catch {
-    return null;
-  }
-}
-
-// Trang chủ (bộ kit, không có khung chat) mở trợ lý bằng link /packages?tro-ly=1&hoi=...
-// Chỉ tự gửi câu gợi ý viết sẵn hoặc câu vừa gõ ở trang chủ (asked, từ sessionStorage); câu khác trên URL chỉ điền
-// sẵn, để link từ trang lạ không gửi được tin thay khách. Câu gợi ý khách vừa bấm thắng câu hỏi cất từ trước.
+// Link mở trợ lý: /packages?tro-ly=1&hoi=... (ô "Hỏi trợ lý" của trang chủ khi không có JavaScript, hoặc link chia sẻ).
+// Chỉ tự gửi câu gợi ý viết sẵn; câu khác trên URL chỉ điền sẵn, để link từ trang lạ không gửi được tin thay khách.
 export type UrlRequest = { open: true; send?: string; prefill?: string };
 
-export function urlRequest(params: URLSearchParams, asked: string | null = null): UrlRequest | null {
+export function urlRequest(params: URLSearchParams): UrlRequest | null {
   if (params.get("tro-ly") !== "1") return null;
   const text = (params.get("hoi") ?? "").trim().slice(0, MAX_MESSAGE_LENGTH);
-  if (SUGGESTIONS.includes(text)) return { open: true, send: text };
-  if (asked) return { open: true, send: asked };
+  if (MEDI_SUGGESTIONS.includes(text)) return { open: true, send: text };
   return text ? { open: true, prefill: text } : { open: true };
 }
 
