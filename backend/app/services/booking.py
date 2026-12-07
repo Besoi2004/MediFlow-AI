@@ -62,6 +62,23 @@ def list_available_slots(db: Session, package_code: str, date_from: date, days: 
     return list(db.scalars(q))
 
 
+def check_slot(db: Session, package_code: str, slot_id: int) -> tuple[Package, TimeSlot]:
+    """Kiểm tra trước khi hỏi xác nhận. Chạy lại khi resume nên tự bắt được khung giờ vừa hết chỗ."""
+    package = catalog.get_package(db, package_code)
+    if package is None:
+        raise BookingError("package_not_found")
+    slot = db.get(TimeSlot, slot_id, populate_existing=True)  # đọc số chỗ mới nhất, không dùng bản cũ trong session
+    if slot is None:
+        raise BookingError("slot_not_found")
+    if slot.hospital_id != package.hospital_id:
+        raise BookingError("slot_wrong_hospital")
+    if slot.start_at <= _now():
+        raise BookingError("slot_in_past")
+    if slot.booked_count >= slot.capacity:
+        raise BookingError("slot_full")
+    return package, slot
+
+
 def create_booking(
     db: Session,
     *,

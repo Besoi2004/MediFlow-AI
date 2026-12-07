@@ -18,6 +18,15 @@ def within_a_year(d: date | None) -> date | None:
     return d
 
 
+_WEEKDAYS = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật")
+
+
+def vn_label(dt: datetime) -> str:
+    """'Thứ Hai 07/12/2026 07:00' theo giờ Việt Nam, để LLM không phải tự đổi múi giờ."""
+    t = dt.astimezone(VN_TZ)
+    return f"{_WEEKDAYS[t.weekday()]} {t:%d/%m/%Y %H:%M}"
+
+
 def normalize_vi(text: str) -> str:
     """'ĐAU NGỰC!!!' -> 'dau nguc': chữ thường, bỏ dấu, đ→d, ký tự khác chữ/số thành một dấu cách."""
     s = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))

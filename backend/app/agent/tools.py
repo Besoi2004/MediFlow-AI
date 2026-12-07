@@ -5,24 +5,22 @@
 Tham số ẩn ctx (InjectedToolArg) mang DB session và người dùng: LLM không thấy và không truyền được nó.
 """
 import json
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Annotated, Any, Literal
 
 from langchain_core.messages import ToolCall, ToolMessage
 from langchain_core.tools import BaseTool, InjectedToolArg, tool
 from langgraph.types import interrupt
 from pydantic import Field, ValidationError
-from sqlalchemy.orm import Session
 
 from app.agent import rag
 from app.agent.state import AgentContext
-from app.models import TimeSlot
 from app.safety import red_flags
 from app.schemas import BookingOut, HospitalOut, PackageDetailOut, PackageSummary, SlotOut
 from app.services import booking, catalog
 from app.services.booking import ERROR_MESSAGES, BookingError
 from app.services.prep import prep_checklist
-from app.textnorm import VN_TZ, today_vn, within_a_year
+from app.textnorm import today_vn, vn_label, within_a_year
 
 Tag = Literal["tong-quat", "tim-mach", "ung-thu", "cao-tuoi", "tien-hon-nhan", "doanh-nghiep"]
 SymptomCode = Literal[red_flags.SYMPTOM_CODES]
@@ -31,21 +29,12 @@ Ctx = Annotated[AgentContext, InjectedToolArg]
 MAX_PACKAGES = 6
 MAX_SLOTS = 12
 
-_WEEKDAYS = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật")
-
-
 def _json(data: Any) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=str)
 
 
 def _error(message: str) -> tuple[str, dict]:
     return f"Lỗi: {message}", {"type": "error", "message": message}
-
-
-def _local(dt: datetime) -> str:
-    """'Thứ Hai 07/12/2026 07:00' theo giờ Việt Nam, để LLM không phải tự đổi múi giờ."""
-    t = dt.astimezone(VN_TZ)
-    return f"{_WEEKDAYS[t.weekday()]} {t:%d/%m/%Y %H:%M}"
 
 
 def _brief(p: PackageSummary) -> dict:
@@ -130,27 +119,10 @@ def get_available_slots(ctx: Ctx, package_code: str, date_from: date | None = No
     except BookingError as e:
         return _error(ERROR_MESSAGES[e.code])
     shown = [SlotOut(id=s.id, start_at=s.start_at, remaining=s.capacity - s.booked_count) for s in slots[:MAX_SLOTS]]
-    content = _json([{"slot_id": s.id, "time": _local(s.start_at), "remaining": s.remaining} for s in shown]) \
+    content = _json([{"slot_id": s.id, "time": vn_label(s.start_at), "remaining": s.remaining} for s in shown]) \
         if shown else "Không còn khung giờ trống trong 14 ngày này."
     return content, {"type": "slots", "package_code": package_code.upper(),
                      "slots": [s.model_dump(mode="json") for s in shown]}
-
-
-def _check_slot(db: Session, package_code: str, slot_id: int):
-    """Kiểm tra trước khi hỏi xác nhận. Chạy lại khi resume nên tự bắt được khung giờ vừa hết chỗ."""
-    package = catalog.get_package(db, package_code)
-    if package is None:
-        raise BookingError("package_not_found")
-    slot = db.get(TimeSlot, slot_id, populate_existing=True)  # đọc số chỗ mới nhất, không dùng bản cũ trong session
-    if slot is None:
-        raise BookingError("slot_not_found")
-    if slot.hospital_id != package.hospital_id:
-        raise BookingError("slot_wrong_hospital")
-    if slot.start_at <= datetime.now(UTC):
-        raise BookingError("slot_in_past")
-    if slot.booked_count >= slot.capacity:
-        raise BookingError("slot_full")
-    return package, slot
 
 
 @tool(response_format="content_and_artifact")
@@ -158,7 +130,7 @@ def create_booking(ctx: Ctx, package_code: str, slot_id: int) -> tuple[str, dict
     """Đặt lịch khám một gói vào một khung giờ (slot_id lấy từ get_available_slots).
     App sẽ hiện thẻ xác nhận; lịch chỉ được tạo khi khách bấm Xác nhận."""
     try:
-        package, slot = _check_slot(ctx.db, package_code, slot_id)
+        package, slot = booking.check_slot(ctx.db, package_code, slot_id)
     except BookingError as e:
         return _error(ERROR_MESSAGES[e.code])
 
@@ -184,7 +156,7 @@ def create_booking(ctx: Ctx, package_code: str, slot_id: int) -> tuple[str, dict
         return _error(ERROR_MESSAGES[e.code])
     out = BookingOut.of(b)
     content = _json({"booked": True, "booking_id": out.id, "package": out.package_code,
-                     "hospital": out.hospital_name, "time": _local(out.start_at), "price_vnd": out.price_snapshot_vnd})
+                     "hospital": out.hospital_name, "time": vn_label(out.start_at), "price_vnd": out.price_snapshot_vnd})
     return content, {"type": "booked", "booking": out.model_dump(mode="json")}
 
 
