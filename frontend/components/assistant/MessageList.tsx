@@ -1,14 +1,17 @@
 import { BlockView } from "@/components/assistant/BlockView";
-import type { ChatMessage } from "@/lib/api";
+import { MediAvatar } from "@/components/assistant/MediAvatar";
+import type { ChatMessage, QuickCommand } from "@/lib/api";
 import { isKnownBlock, richText } from "@/lib/assistant";
 import { cn } from "@/lib/utils";
 
 // Tin của khách canh phải, tin của trợ lý canh trái kèm các khối dữ liệu.
 // Chữ render bằng phần tử React (React tự thoát ký tự HTML), xuống dòng bằng whitespace-pre-wrap.
-export function MessageList({ messages, onPickSlot, busy }: {
+export function MessageList({ messages, busy, onQuick, onRestart, loggedIn }: {
   messages: ChatMessage[];
-  onPickSlot?: (text: string) => void; // không truyền: chỉ đọc (trang đọc hội thoại của tư vấn viên)
   busy?: boolean;
+  onQuick?: (cmd: QuickCommand) => void; // không truyền: chỉ đọc (trang đọc hội thoại của tư vấn viên)
+  onRestart?: () => void;
+  loggedIn?: boolean;
 }) {
   return (
     <ol className="grid gap-4">
@@ -20,8 +23,10 @@ export function MessageList({ messages, onPickSlot, busy }: {
           <li
             key={`${m.created_at}-${i}`}
             data-role={m.role}
-            className={cn("grid gap-2", m.role === "user" ? "justify-items-end pl-8" : "pr-2")}
+            className={cn(m.role === "user" ? "grid justify-items-end gap-2 pl-8" : "flex items-start gap-2 pr-2")}
           >
+            {m.role === "assistant" && <MediAvatar size={28} animated={false} className="mt-1" />}
+            <div className={cn("grid min-w-0 gap-2", m.role === "assistant" ? "flex-1" : "justify-items-end")}>
             {m.text && !repeated && (
               <p
                 className={cn(
@@ -35,8 +40,9 @@ export function MessageList({ messages, onPickSlot, busy }: {
               </p>
             )}
             {blocks.map((b, j) => (
-              <BlockView key={j} block={b} onPickSlot={onPickSlot} busy={busy} />
+              <BlockView key={j} block={b} busy={busy} onQuick={onQuick} onRestart={onRestart} loggedIn={loggedIn} />
             ))}
+            </div>
           </li>
         );
       })}

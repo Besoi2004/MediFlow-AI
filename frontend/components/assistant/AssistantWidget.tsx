@@ -7,6 +7,7 @@ import { useAssistant } from "@/components/assistant/AssistantProvider";
 import { BookingConfirm } from "@/components/assistant/BookingConfirm";
 import { InlineLogin } from "@/components/assistant/InlineLogin";
 import { MessageList } from "@/components/assistant/MessageList";
+import { QuickStart } from "@/components/assistant/QuickStart";
 import { WelcomeMessage } from "@/components/assistant/WelcomeMessage";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { SlowServerHint } from "@/components/SlowServerHint";
@@ -169,7 +170,8 @@ function ChatPanel({ onClose, draft, setDraft, autoFocus }: {
   setDraft(v: string): void;
   autoFocus: boolean;
 }) {
-  const { messages, send, busy, error, notice, remaining, newConversation, pending, needLogin } = useAssistant();
+  const { messages, send, busy, error, notice, remaining, newConversation, pending, needLogin,
+    runQuick, startQuick, quickOpen } = useAssistant();
   const { user } = useAuth();
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -214,10 +216,15 @@ function ChatPanel({ onClose, draft, setDraft, autoFocus }: {
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4" aria-live="polite">
-        {messages.length === 0 ? (
-          <WelcomeMessage onPick={submit} disabled={busy} />
+        {messages.length === 0 && !quickOpen ? (
+          <WelcomeMessage onPick={submit} onQuick={startQuick} disabled={busy} />
         ) : (
-          <MessageList messages={messages} onPickSlot={submit} busy={busy} />
+          <MessageList messages={messages} busy={busy} onQuick={runQuick} onRestart={startQuick} loggedIn={!!user} />
+        )}
+        {quickOpen && (
+          <div className="mt-4">
+            <QuickStart user={user} busy={busy} onSubmit={runQuick} />
+          </div>
         )}
         {pending && (
           <div className="mt-4">

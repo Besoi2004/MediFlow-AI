@@ -1,6 +1,7 @@
 import { BookOpen, Building2, Stethoscope, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
+import { QuickConfirmCard } from "@/components/assistant/QuickConfirmCard";
 import { UrgentAlert } from "@/components/assistant/UrgentAlert";
 import { BookingCard } from "@/components/booking/BookingCard";
 import { PrepChecklist } from "@/components/booking/PrepChecklist";
@@ -8,22 +9,56 @@ import { SlotPicker } from "@/components/booking/SlotPicker";
 import { CompareTable } from "@/components/catalog/CompareTable";
 import { PackageCard } from "@/components/catalog/PackageCard";
 import { Disclaimer } from "@/components/Disclaimer";
-import { type Block, isKnownBlock, slotChoiceMessage } from "@/lib/assistant";
+import { Button } from "@/components/ui/button";
+import type { QuickCommand } from "@/lib/api";
+import { type Block, isKnownBlock } from "@/lib/assistant";
 
 // Một khối dữ liệu trong tin của trợ lý, render bằng chính các component của trang web (dữ liệu từ DB, không qua LLM).
-// onPickSlot: khách bấm một giờ thì gửi câu chọn giờ cho trợ lý; không có (trang đọc hội thoại) thì không chọn được.
-export function BlockView({ block, onPickSlot, busy }: { block: Block; onPickSlot?: (text: string) => void; busy?: boolean }) {
+// onQuick: nút bấm của luồng đặt khám nhanh gửi lệnh; không có (trang đọc hội thoại của tư vấn viên) thì chỉ hiện dữ liệu, không có nút.
+export function BlockView({ block, busy, onQuick, onRestart, loggedIn }: {
+  block: Block;
+  busy?: boolean;
+  onQuick?: (cmd: QuickCommand) => void;
+  onRestart?: () => void;
+  loggedIn?: boolean;
+}) {
   if (!isKnownBlock(block)) return null;
   switch (block.type) {
-    case "packages":
-      if (block.packages.length === 0) return <Note>Không có gói nào phù hợp với điều kiện này.</Note>;
+    case "packages": {
+      const { quick } = block;
+      const label = quick ? "Chọn gói này" : "Đặt gói này";
+      const none = block.packages.length === 0;
       return (
         <div className="grid gap-3">
+          {none && <Note>Không có gói nào phù hợp với điều kiện này.</Note>}
           {block.packages.map((p) => (
-            <PackageCard key={p.code} pkg={p} compact />
+            <PackageCard
+              key={p.code}
+              pkg={p}
+              compact
+              action={onQuick ? { label, disabled: busy, onClick: () => onQuick({ action: "slots", package_code: p.code }) } : undefined}
+            />
           ))}
+          {onQuick && quick && quick.next_offset !== null && (
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => onQuick({ ...quick.search, action: "search", offset: quick.next_offset! })}>
+              Xem thêm
+            </Button>
+          )}
+          {onQuick && quick && quick.total === 0 && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" disabled={busy} onClick={() => onRestart?.()}>
+                Đổi lựa chọn
+              </Button>
+              {quick.search.city && (
+                <Button size="sm" disabled={busy} onClick={() => onQuick({ ...quick.search, city: null, offset: 0 })}>
+                  Tìm ở mọi khu vực
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       );
+    }
     case "package_details":
       return (
         <div className="grid gap-3">
@@ -69,17 +104,34 @@ export function BlockView({ block, onPickSlot, busy }: { block: Block; onPickSlo
           </Link>
         </div>
       );
-    case "slots":
+    case "slots": {
       if (block.slots.length === 0) return <Note>Không còn khung giờ trống trong 14 ngày tới.</Note>;
+      const nextFrom = block.quick?.next_from ?? null;
       return (
-        <div className="rounded-2xl border bg-card p-3">
+        <div className="grid gap-3 rounded-2xl border bg-card p-3">
           <SlotPicker
             compact
             slots={block.slots}
-            disabled={!onPickSlot || busy}
-            onSelect={(s) => onPickSlot?.(slotChoiceMessage(block.package_code, s))}
+            disabled={!onQuick || busy}
+            onSelect={(s) => onQuick?.({ action: "pick_slot", package_code: block.package_code, slot_id: s.id })}
           />
+          {onQuick && nextFrom && (
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => onQuick({ action: "slots", package_code: block.package_code, date_from: nextFrom })}>
+              Xem thêm ngày
+            </Button>
+          )}
         </div>
+      );
+    }
+    case "quick_confirm":
+      if (!onQuick) return null;
+      return <QuickConfirmCard block={block} loggedIn={loggedIn} busy={busy} onQuick={onQuick} />;
+    case "quick_gate":
+      if (!onQuick) return null;
+      return (
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => onQuick({ action: "clear_emergency", retry: block.retry })}>
+          Tôi đã được bác sĩ khám và ổn rồi
+        </Button>
       );
     case "checklist":
       return (
@@ -99,7 +151,7 @@ export function BlockView({ block, onPickSlot, busy }: { block: Block; onPickSlo
         </ul>
       );
     case "booked":
-      return <BookingCard booking={block.booking} highlight hidePrep={!onPickSlot} />;
+      return <BookingCard booking={block.booking} highlight hidePrep={!onQuick} />;
     case "error":
       return <p className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-destructive">{block.message}</p>;
     case "urgent":

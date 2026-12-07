@@ -14,11 +14,13 @@ export function PackageCard({
   compareSelected,
   onToggleCompare,
   compact,
+  action,
 }: {
   pkg: PackageSummary;
   compareSelected?: boolean;
   onToggleCompare?: () => void;
   compact?: boolean; // khung chat của trợ lý (Kế hoạch 5)
+  action?: { label: string; onClick(): void; disabled?: boolean }; // nút chính của luồng đặt khám nhanh, thay cho link "Đặt lịch"
 }) {
   return (
     <article
@@ -40,6 +42,12 @@ export function PackageCard({
           </p>
         </div>
       </div>
+      {compact && action && (
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Users aria-hidden="true" className="size-3.5 shrink-0" />
+          {formatAudience(pkg)}
+        </p>
+      )}
       {!compact && (
         <div className="flex flex-wrap items-center gap-1.5">
           {pkg.tags.map((t) => (
@@ -67,9 +75,15 @@ export function PackageCard({
         <Link href={`/packages/${pkg.code}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
           Chi tiết
         </Link>
-        <Link href={`/book/${pkg.code}`} className={buttonVariants({ size: "sm" })}>
-          Đặt lịch
-        </Link>
+        {action ? (
+          <Button size="sm" disabled={action.disabled} onClick={action.onClick}>
+            {action.label}
+          </Button>
+        ) : (
+          <Link href={`/book/${pkg.code}`} className={buttonVariants({ size: "sm" })}>
+            Đặt lịch
+          </Link>
+        )}
       </div>
     </article>
   );

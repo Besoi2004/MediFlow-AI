@@ -21,7 +21,6 @@ import {
   type Turn,
   type User,
 } from "./api";
-import { formatDateTimeVN } from "./format";
 
 export const SEEN_KEY = "mediflow.assistant_seen";
 export const CONV_KEY = "mediflow.conversation_id";
@@ -191,11 +190,6 @@ export function richText(text: string): TextSegment[] {
   return parts.map((t, i) => ({ text: t, bold: i % 2 === 1 })).filter((s) => s.text !== "");
 }
 
-// Khách bấm một giờ trong khối "slots": gửi lại cho trợ lý kèm mã khung để nó gọi create_booking đúng khung.
-export function slotChoiceMessage(packageCode: string, slot: Slot): string {
-  return `Mình chọn khung giờ ${formatDateTimeVN(slot.start_at)} (mã khung ${slot.id}) cho gói [${packageCode}]`;
-}
-
 // Hội thoại đã lưu không dùng được nữa thì âm thầm tạo mới (Review Focus 2): 404 (của người khác, DB vừa reset)
 // hoặc 422 (id trong localStorage bị hỏng, không phải UUID).
 export async function resolveConversation(
@@ -285,7 +279,7 @@ export function markIntroSeen(s: KVStore | null): void {
 
 // Câu chữ cố định của Medi.
 export const MEDI_WELCOME =
-  "Chào bạn, Medi đây! Mình giúp bạn tìm gói khám hợp với mình, so sánh gói và giữ chỗ luôn. Bấm \"Đặt khám nhanh\" là xong trong 3 bước nè 😊";
+  "Chào bạn, Medi đây! Mình giúp bạn tìm gói khám hợp với bạn, so sánh gói và giữ chỗ luôn. Bấm \"Đặt khám nhanh\" là xong trong 3 bước nè 😊";
 export const MEDI_SUGGESTIONS = ["Gói nào hợp với tôi?", "So sánh gói tổng quát", "Cần chuẩn bị gì trước khám?"];
 export const ASK_HINTS = [
   "Hỏi Medi: gói nào hợp với tôi?",

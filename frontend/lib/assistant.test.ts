@@ -24,7 +24,6 @@ import {
   SEEN_KEY,
   shouldAutoOpen,
   shouldShowIntro,
-  slotChoiceMessage,
   SUGGESTIONS,
   takeAsk,
   urlRequest,
@@ -119,10 +118,6 @@ describe("blocks", () => {
     expect(isKnownBlock({ type: "packages" })).toBe(true);
     expect(isKnownBlock({ type: "urgent" })).toBe(true);
     expect(isKnownBlock({ type: "script" })).toBe(false);
-  });
-  it("builds slot choice message in VN time", () => {
-    expect(slotChoiceMessage("ALP-CB01", { id: 12, start_at: "2026-11-23T00:00:00Z", remaining: 3 }))
-      .toBe("Mình chọn khung giờ 07:00 · Thứ Hai, 23/11/2026 (mã khung 12) cho gói [ALP-CB01]");
   });
 });
 
