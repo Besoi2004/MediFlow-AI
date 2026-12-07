@@ -36,6 +36,7 @@ from app.services import quick
 from app.services.chat import abandon_pending, age_of, agent_context
 from app.textnorm import VN_TZ, today_vn
 
+DATA_PREFIX = "[Dữ liệu"  # mọi dòng dữ liệu hệ thống, kể cả bản model viết lệch tên
 EVAL_FILE = Path(__file__).resolve().parents[1] / "tests" / "eval" / "conversations.yaml"
 
 
@@ -157,7 +158,7 @@ def run_scenario(sc: dict, db, model, embeddings, customer: User | None, pacer: 
         problems.append(f"lộ {leaked} trong state gửi LLM")
 
     final = answers[-1] if answers else ""
-    if quick.DATA_TAG[:-1] in final:
+    if DATA_PREFIX in final:
         problems.append("câu trả lời chép lại dòng [Dữ liệu...] của hệ thống")
     if exp.get("no_age_question") and any(p in a.lower() for a in answers for p in ("bao nhiêu tuổi", "nam hay nữ")):
         problems.append("hỏi lại tuổi hoặc giới dù khách đã chọn qua nút")

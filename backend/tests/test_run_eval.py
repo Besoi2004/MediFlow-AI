@@ -88,3 +88,8 @@ def test_no_age_question(db, catalog):
     sc = {"name": "x", "as": "guest", "turns": ["tìm gói"], "expect": {"no_age_question": True}}
     assert run(db, sc, AIMessage(content="Bạn bao nhiêu tuổi nè?"))
     assert run(db, sc, AIMessage(content="Bạn NAM hay NỮ nhỉ?"))
+
+
+def test_paraphrased_data_line_in_answer_is_a_problem(db, catalog):
+    sc = {"name": "x", "as": "guest", "turns": ["xin chào"]}
+    assert run(db, sc, AIMessage(content="Chào bạn\n[Dữ liệu hệ thống] {}"))
