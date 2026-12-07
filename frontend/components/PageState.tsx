@@ -1,10 +1,12 @@
 import { CircleAlert, Inbox, RotateCw } from "lucide-react";
 
+import { SlowServerHint } from "@/components/SlowServerHint";
 import { Button } from "@/components/ui/button";
 
-export function PageSkeleton() {
+export function PageSkeleton({ slowHintAfterMs = 5000 }: { slowHintAfterMs?: number }) {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Đang tải">
+      <SlowServerHint afterMs={slowHintAfterMs} />
       <div className="space-y-3">
         <div className="h-8 w-2/3 max-w-md animate-pulse rounded-lg bg-muted" />
         <div className="h-5 w-1/2 max-w-sm animate-pulse rounded-lg bg-muted" />

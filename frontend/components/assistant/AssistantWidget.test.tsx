@@ -87,6 +87,27 @@ describe("AssistantWidget", () => {
     expect($('[role="alert"]')).toBeNull();
   });
 
+  it("tells the customer the server is waking up when an answer takes 5 seconds", async () => {
+    const HINT = "Máy chủ đang khởi động, có thể mất tới 1 phút…";
+    apiMock.mockImplementation(async (path: string) => {
+      if (path === "/conversations") return conv("c1");
+      if (path === "/conversations/c1/messages") return new Promise(() => {}); // máy chủ chưa trả lời
+      throw new Error(`lạ: ${path}`);
+    });
+    act(() => $('[aria-label="Mở trợ lý MediFlow"]')!.click());
+    await flush();
+    vi.useFakeTimers();
+    try {
+      await act(async () => button("Gói nào hợp với tôi?").click());
+      act(() => void vi.advanceTimersByTime(4999));
+      expect(host.textContent).not.toContain(HINT);
+      act(() => void vi.advanceTimersByTime(1));
+      expect(host.textContent).toContain(HINT);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("offers login as soon as a guest has used every turn", async () => {
     apiMock.mockImplementation(async (path: string) => {
       if (path === "/conversations") return conv("c1");

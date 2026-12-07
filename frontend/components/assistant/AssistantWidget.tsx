@@ -9,6 +9,7 @@ import { InlineLogin } from "@/components/assistant/InlineLogin";
 import { MessageList } from "@/components/assistant/MessageList";
 import { WelcomeMessage } from "@/components/assistant/WelcomeMessage";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { SlowServerHint } from "@/components/SlowServerHint";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import {
@@ -238,6 +239,7 @@ function ChatPanel({ onClose, draft, setDraft, autoFocus }: {
             Trợ lý đang trả lời…
           </p>
         )}
+        <SlowServerHint active={busy} className="mt-1 text-xs text-muted-foreground" />
         <div ref={endRef} />
       </div>
 
