@@ -35,7 +35,8 @@ import { cn } from "@/lib/utils";
 
 // Medi trên mọi trang app: ô "Hỏi Medi" giữa đáy, bảng giới thiệu cho khách mới, và khung chat. Màn hình rộng: khung
 // giữa màn hình trên nền mờ. Màn hình hẹp: Sheet toàn màn hình. Tư vấn viên không có Medi.
-export function AssistantWidget() {
+// askBarHidden: ẩn ô "Hỏi Medi" (trang chủ, khi ô "Hỏi trợ lý" ở đầu trang còn trên màn hình).
+export function AssistantWidget({ askBarHidden = false }: { askBarHidden?: boolean } = {}) {
   const { open, setOpen, send, startQuick } = useAssistant();
   const { user } = useAuth();
   const mobile = useMediaQuery(MOBILE_QUERY);
@@ -109,7 +110,7 @@ export function AssistantWidget() {
 
   return (
     <>
-      <AskMediBar onTypingChange={onTypingChange} />
+      <AskMediBar onTypingChange={onTypingChange} hidden={askBarHidden} />
       <MediIntro open={intro && !open} onSkip={skipIntro} onContinue={continueIntro} />
       {mobile ? (
         <Sheet open={open} onOpenChange={setOpen}>

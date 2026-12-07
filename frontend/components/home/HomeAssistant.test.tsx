@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 // Ô "Hỏi trợ lý" ở đầu trang chủ với useAssistant giả: chỉ kiểm tra ô gọi đúng hàm của AssistantProvider
-const a = vi.hoisted(() => ({ setOpen: vi.fn(), send: vi.fn(async () => true) }));
+const a = vi.hoisted(() => ({ open: false, setOpen: vi.fn(), send: vi.fn(async () => true) }));
 vi.mock("@/components/assistant/AssistantProvider", () => ({ useAssistant: () => a }));
 const auth = vi.hoisted(() => ({ user: null as { role: string } | null }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => auth }));
@@ -38,6 +38,7 @@ const submit = async () => {
 };
 
 beforeEach(() => {
+  a.open = false;
   a.setOpen.mockReset();
   a.send.mockReset();
   a.send.mockResolvedValue(true);
@@ -90,4 +91,25 @@ it("Medi đang bận (send không nhận câu hỏi) thì giữ chữ trong ô, 
   await submit();
   expect(a.send).toHaveBeenCalledWith("gói tim mạch");
   expect(input("Hỏi trợ lý MediFlow").value).toBe("gói tim mạch");
+});
+
+it("đóng khung chat đã mở từ ô này thì con trỏ về lại ô (ô Hỏi Medi đang ẩn ở đầu trang)", async () => {
+  await renderWithMockedAssistant(<HomeAskAssistant />);
+  await type(input("Hỏi trợ lý MediFlow"), "xin chào");
+  await submit();
+  a.open = true;
+  await renderWithMockedAssistant(<HomeAskAssistant />);
+  input("Hỏi trợ lý MediFlow").blur();
+  a.open = false;
+  await renderWithMockedAssistant(<HomeAskAssistant />);
+  expect(document.activeElement).toBe(input("Hỏi trợ lý MediFlow"));
+});
+
+it("khung chat mở từ chỗ khác thì đóng xong không kéo con trỏ về ô này", async () => {
+  await renderWithMockedAssistant(<HomeAskAssistant />);
+  a.open = true;
+  await renderWithMockedAssistant(<HomeAskAssistant />);
+  a.open = false;
+  await renderWithMockedAssistant(<HomeAskAssistant />);
+  expect(document.activeElement).not.toBe(input("Hỏi trợ lý MediFlow"));
 });

@@ -15,7 +15,9 @@ const COLLAPSE_AFTER_PX = 120;
 // Ô "Hỏi Medi" cố định giữa đáy mọi trang app (ẩn khi khung chat đang mở). Máy tính: gõ câu hỏi rồi Enter, hoặc bấm
 // "Đặt khám nhanh". Điện thoại: cả ô là một nút mở khung chat toàn màn hình.
 // onTypingChange: báo khi khách bắt đầu/thôi gõ (con trỏ trong ô hoặc ô có chữ), để bảng giới thiệu không chen ngang.
-export function AskMediBar({ onTypingChange }: { onTypingChange?(typing: boolean): void } = {}) {
+// hidden: ẩn hẳn (display: none, không Tab tới được) nhưng giữ chữ đang gõ; hiện lại thì trồi lên như lúc vào trang.
+// Trang chủ ẩn ô khi ô "Hỏi trợ lý" ở đầu trang còn trên màn hình.
+export function AskMediBar({ onTypingChange, hidden = false }: { onTypingChange?(typing: boolean): void; hidden?: boolean } = {}) {
   const { open, setOpen, send, startQuick } = useAssistant();
   const mobile = useMediaQuery(MOBILE_QUERY);
   const reduced = useMediaQuery(REDUCED_MOTION_QUERY);
@@ -71,6 +73,7 @@ export function AskMediBar({ onTypingChange }: { onTypingChange?(typing: boolean
 
   return (
     <div
+      hidden={hidden}
       className={cn(
         "medi-rise fixed bottom-4 left-1/2 z-40 -translate-x-1/2",
         !collapsed && "w-[min(560px,calc(100vw-32px))]",

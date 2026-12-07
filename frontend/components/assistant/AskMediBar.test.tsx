@@ -87,6 +87,18 @@ describe("AskMediBar", () => {
     expect(a.startQuick).toHaveBeenCalledTimes(1);
   });
 
+  it("hidden: ẩn hẳn (không nhận focus), giữ chữ đang gõ; hiện lại thì còn nguyên", async () => {
+    await renderBar();
+    await type(input("Hỏi Medi"), "gói tim");
+    act(() => root.render(<AskMediBar hidden />));
+    await flush();
+    expect(input("Hỏi Medi").closest("[hidden]")).not.toBeNull(); // display: none, cả ô lẫn nút đều không Tab tới
+    act(() => root.render(<AskMediBar />));
+    await flush();
+    expect(host.querySelector("[hidden]")).toBeNull();
+    expect(input("Hỏi Medi").value).toBe("gói tim");
+  });
+
   it("ẩn khi khung chat đang mở", async () => {
     a.open = true;
     await renderBar();
