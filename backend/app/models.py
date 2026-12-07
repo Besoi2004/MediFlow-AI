@@ -180,6 +180,8 @@ class ChatMessage(Base):
     text: Mapped[str] = mapped_column(Text)  # đã che PII
     blocks: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
     page_context: Mapped[dict | None] = mapped_column(JSONB)
+    source: Mapped[str] = mapped_column(_enum("chat", "quick", name="chat_source"), default="chat",
+                                        server_default="chat")  # "quick": lệnh nút bấm, không tính lượt chat
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

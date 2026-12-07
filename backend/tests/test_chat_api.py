@@ -1,4 +1,6 @@
 """API trò chuyện: khách chưa đăng nhập, quota, che PII, xác nhận đặt lịch, chuyển hội thoại khi đăng nhập."""
+import uuid
+
 import pytest
 from conftest import tomorrow_at
 from fakes import NEW_USER, ai_tool
@@ -330,3 +332,20 @@ def test_send_survives_checkpoint_errors(customer, catalog, db):  # trước đ�
                        embeddings=DeterministicFakeEmbedding(size=768))
     assert out.messages[-1].text == BUSY
     assert db.scalar(select(func.count(ChatMessage.id)).where(ChatMessage.role == "user")) == 1
+
+
+def test_free_chat_messages_have_chat_source(client, catalog, db, agent_with):
+    agent_with(AIMessage(content="Chào bạn"))
+    say(client, new_conv(client), "xin chào")
+    assert set(db.scalars(select(ChatMessage.source))) == {"chat"}
+
+
+def test_quick_rows_do_not_count_toward_quota(client, catalog, db, agent_with, monkeypatch):
+    limit(monkeypatch, chat_daily_limit_per_guest=1)
+    agent_with(AIMessage(content="ok"))
+    cid = new_conv(client)
+    db.add_all([ChatMessage(conversation_id=uuid.UUID(cid), role="user", text="Cho tôi", source="quick")
+                for _ in range(3)])
+    db.commit()
+    assert client.get(f"/api/conversations/{cid}").json()["remaining_today"] == 1
+    assert say(client, cid, "xin chào").status_code == 200

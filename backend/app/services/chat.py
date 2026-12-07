@@ -61,10 +61,11 @@ def get_conversation(db: Session, conv_id: uuid.UUID, *, user: User | None, gues
     return conv
 
 
-def _count_today(db: Session, *conditions) -> int:
+def _count_today(db: Session, *conditions, source: str = "chat") -> int:
     start = datetime.combine(today_vn(), time(0), VN_TZ)
     q = (select(func.count(ChatMessage.id)).join(Conversation, ChatMessage.conversation_id == Conversation.id)
-         .where(ChatMessage.role == "user", ChatMessage.created_at >= start, *conditions))
+         .where(ChatMessage.role == "user", ChatMessage.source == source, ChatMessage.created_at >= start,
+                      *conditions))
     return db.scalar(q)
 
 
