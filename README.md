@@ -32,6 +32,16 @@ npm run dev                            # http://localhost:3000
 
 CSS của Medi trên trang chủ (`public/medi/`, Tailwind riêng trong Shadow DOM) chỉ được dựng một lần lúc `npm run dev` khởi động (`predev`) và trước `npm run build`. Thêm lớp Tailwind mới vào các component của trợ lý thì chạy lại `npm run dev`, hoặc chạy `npm run medi-css`.
 
+## Medi và đặt khám nhanh
+
+Medi là trợ lý đặt khám của MediFlow, hiện ở trang chủ (bảng giới thiệu lần đầu, ô "Hỏi Medi", khung chat giữa màn hình) và trong app.
+
+- **Luồng 3 bước bằng nút:** 1. Nhu cầu (cho ai, giới tính, tuổi, loại khám, khu vực) → 2. Gói và giờ (chọn gói, chọn khung giờ) → 3. Xác nhận (bấm "Xác nhận đặt lịch"). Khách có thể gõ chữ bất cứ lúc nào thay cho bấm nút.
+- **API `POST /api/conversations/{conv_id}/quick`:** nhận một lệnh có kiểu cố định (giá trị trong danh sách hoặc mã khớp `^[A-Za-z0-9-]{1,20}$`), không gọi Gemini, không trừ lượt chat. Quota chat chỉ đếm tin `role="user"` có `source="chat"`; lệnh có hạn mức riêng (`source="quick"`), vượt thì trả 429 "Hôm nay bạn đã bấm quá nhiều lần".
+- **Lịch chỉ được tạo bởi lệnh `book`** (khách bấm "Xác nhận đặt lịch"), `channel="assistant"`; gói, giá, giờ luôn đọc lại từ database. Bấm hai lần chỉ ra một lịch.
+- **Eval:** kịch bản 29–33 kiểm tra giọng Medi và các tình huống mới; chạy `cd backend; uv run python -m scripts.run_eval`.
+- **CSS của Medi trên trang chủ:** `cd frontend; npm run medi-css` dựng lại `public/medi/` (tự chạy trước `dev` và `build`).
+
 ## Test
 
 ```powershell
