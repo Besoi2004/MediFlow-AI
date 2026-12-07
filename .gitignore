@@ -1,4 +1,7 @@
 .env
+# chuỗi kết nối Neon (production) và file env của CLI: không bao giờ commit
+.env.*
+!.env.example
 .venv/
 __pycache__/
 *.pyc
