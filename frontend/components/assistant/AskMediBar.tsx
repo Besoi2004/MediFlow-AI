@@ -1,7 +1,7 @@
 "use client";
 
 import { SendHorizontal } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { useAssistant } from "@/components/assistant/AssistantProvider";
 import { MediAvatar } from "@/components/assistant/MediAvatar";
@@ -17,7 +17,12 @@ const COLLAPSE_AFTER_PX = 120;
 // onTypingChange: báo khi khách bắt đầu/thôi gõ (con trỏ trong ô hoặc ô có chữ), để bảng giới thiệu không chen ngang.
 // hidden: ẩn hẳn (display: none, không Tab tới được) nhưng giữ chữ đang gõ; hiện lại thì trồi lên như lúc vào trang.
 // Trang chủ ẩn ô khi ô "Hỏi trợ lý" ở đầu trang còn trên màn hình.
-export function AskMediBar({ onTypingChange, hidden = false }: { onTypingChange?(typing: boolean): void; hidden?: boolean } = {}) {
+// fallbackFocus: phần tử nhận con trỏ khi đóng khung chat lúc ô đang ẩn (ô ẩn không nhận được con trỏ).
+export function AskMediBar({ onTypingChange, hidden = false, fallbackFocus }: {
+  onTypingChange?(typing: boolean): void;
+  hidden?: boolean;
+  fallbackFocus?(): HTMLElement | null;
+} = {}) {
   const { open, setOpen, send, startQuick } = useAssistant();
   const mobile = useMediaQuery(MOBILE_QUERY);
   const reduced = useMediaQuery(REDUCED_MOTION_QUERY);
@@ -53,22 +58,26 @@ export function AskMediBar({ onTypingChange, hidden = false }: { onTypingChange?
     return () => window.removeEventListener("scroll", onScroll);
   }, [busyTyping]);
 
-  // Đóng khung chat thì trả con trỏ về ô (nút đã mở khung không còn trên trang lúc khung mở)
+  // Đóng khung chat thì trả con trỏ về ô (nút đã mở khung không còn trên trang lúc khung mở); ô đang ẩn thì về
+  // fallbackFocus, để con trỏ không rơi xuống body. Effect event: đọc hidden mới nhất mà không chạy lại theo nó.
+  const restoreFocus = useEffectEvent(() => {
+    (hidden ? fallbackFocus?.() : mainRef.current)?.focus({ preventScroll: true });
+  });
   const wasOpen = useRef(open);
   useEffect(() => {
-    if (wasOpen.current && !open) mainRef.current?.focus({ preventScroll: true });
+    if (wasOpen.current && !open) restoreFocus();
     wasOpen.current = open;
   }, [open]);
 
   if (open) return null;
 
-  const ask = (e: React.FormEvent) => {
+  const ask = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;
     setOpen(true);
-    void send(text);
-    setDraft("");
+    // Gửi không được (hết lượt, Medi bận, mất mạng) thì giữ câu hỏi để khách gửi lại
+    if (await send(text)) setDraft("");
   };
 
   return (

@@ -135,6 +135,24 @@ describe("AssistantWidget", () => {
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Hỏi Medi");
   });
 
+  it("ô Hỏi Medi đang ẩn (trang chủ): đóng khung chat thì con trỏ về ô thay thế, không rơi xuống body", async () => {
+    const hero = document.createElement("input");
+    document.body.append(hero);
+    try {
+      act(() => root.render(
+        <AssistantProvider><Probe /><AssistantWidget askBarHidden askBarFallbackFocus={() => hero} /></AssistantProvider>,
+      ));
+      await flush();
+      await openChat(); // như mở từ "Tiếp tục" của bảng giới thiệu hay link ?tro-ly=1: không mở từ ô nào cả
+      act(() => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+      await flush();
+      expect(A.open).toBe(false);
+      expect(document.activeElement).toBe(hero);
+    } finally {
+      hero.remove();
+    }
+  });
+
   it("chat header shows Medi, the subtitle and a new-conversation button", async () => {
     await mount();
     await openChat();

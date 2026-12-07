@@ -15,6 +15,8 @@ import { PortalContainer } from "@/components/ui/portal-container";
 // Phần tử host cao bằng ô "Hỏi Medi" ở cuối trang: chừa chỗ để ô cố định giữa đáy không che chân trang, cùng màu
 // nền với chân trang tối (--p-inv-bg trong khối TOKENS của app/page.tsx) để chân trang trông như cũ, chỉ dài hơn.
 const heroAskForm = () => (typeof IntersectionObserver === "undefined" ? null : document.getElementById(HERO_ASK_ID));
+// Ô hỏi trong form đó: nhận con trỏ khi đóng khung chat lúc ô "Hỏi Medi" đang ẩn (mở từ bảng giới thiệu, link ?tro-ly=1)
+const heroAskInput = () => heroAskForm()?.querySelector<HTMLInputElement>('input[name="hoi"]') ?? null;
 
 export function HomeMedi() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -67,7 +69,7 @@ export function HomeMedi() {
                 }}
               />
               {/* chỉ dựng ở trình duyệt (sau khi có shadow root): đọc được document */}
-              <AssistantWidget askBarHidden={heroAskInView && heroAskForm() !== null} />
+              <AssistantWidget askBarHidden={heroAskInView && heroAskForm() !== null} askBarFallbackFocus={heroAskInput} />
             </div>
           </PortalContainer>,
           root,

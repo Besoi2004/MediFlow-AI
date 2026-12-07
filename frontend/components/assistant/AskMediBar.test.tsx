@@ -73,6 +73,15 @@ describe("AskMediBar", () => {
     expect(input("Hỏi Medi").value).toBe("");
   });
 
+  it("gửi không được (hết lượt, Medi bận, mất mạng) thì giữ câu hỏi trong ô", async () => {
+    const a = await renderBar();
+    a.send.mockResolvedValueOnce(false);
+    await type(input("Hỏi Medi"), "gói nào rẻ nhất?");
+    await submit();
+    expect(a.send).toHaveBeenCalledWith("gói nào rẻ nhất?");
+    expect(input("Hỏi Medi").value).toBe("gói nào rẻ nhất?");
+  });
+
   it("Enter khi ô trống thì không gửi", async () => {
     const a = await renderBar();
     await type(input("Hỏi Medi"), "   ");

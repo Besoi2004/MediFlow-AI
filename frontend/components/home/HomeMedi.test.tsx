@@ -4,8 +4,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 // HomeMedi với widget và ngữ cảnh trang giả: chỉ kiểm tra Shadow DOM và việc hiện host theo CSS
+const widget = vi.hoisted(() => ({ fallbackFocus: undefined as (() => HTMLElement | null) | undefined }));
 vi.mock("@/components/assistant/AssistantWidget", () => ({
-  AssistantWidget: ({ askBarHidden }: { askBarHidden?: boolean }) => <p>widget {askBarHidden ? "bar-hidden" : "bar-shown"}</p>,
+  AssistantWidget: ({ askBarHidden, askBarFallbackFocus }: { askBarHidden?: boolean; askBarFallbackFocus?(): HTMLElement | null }) => {
+    widget.fallbackFocus = askBarFallbackFocus;
+    return <p>widget {askBarHidden ? "bar-hidden" : "bar-shown"}</p>;
+  },
 }));
 vi.mock("@/components/assistant/usePageContext", () => ({ usePageContext: () => {} }));
 
@@ -97,4 +101,16 @@ it("không có ô \"Hỏi trợ lý\" hoặc trình duyệt không có Intersect
   act(() => root.render(<HomeMedi />));
   await flush();
   expect(shadowText()).toContain("bar-shown");
+});
+
+it("ô Hỏi Medi đang ẩn: đóng khung chat thì con trỏ về ô \"Hỏi trợ lý\" ở đầu trang", async () => {
+  const form = document.createElement("form");
+  form.id = HERO_ASK_ID;
+  const input = document.createElement("input");
+  input.name = "hoi";
+  form.append(input);
+  document.body.append(form);
+  act(() => root.render(<HomeMedi />));
+  await flush();
+  expect(widget.fallbackFocus?.()).toBe(input);
 });
