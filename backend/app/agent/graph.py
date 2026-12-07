@@ -107,8 +107,11 @@ def build_graph(model: BaseChatModel, checkpointer) -> CompiledStateGraph:
     def safety_check(state: AgentState, runtime: Runtime[AgentContext]) -> dict:
         hits = detect(_customer_texts(state)[-1])
         red = worst(hits)
-        return {"red_flag": red, "conversation_flag": worst([state.get("conversation_flag"), red]),
-                "alerts": _with_new_alerts(state["alerts"], [asdict(h) for h in hits])}
+        out: dict = {"red_flag": red, "conversation_flag": worst([state.get("conversation_flag"), red]),
+                     "alerts": _with_new_alerts(state["alerts"], [asdict(h) for h in hits])}
+        if red == "emergency":
+            out["emergency_cleared"] = False  # cấp cứu mới: khách phải xác nhận đã được khám lại
+        return out
 
     def urgent_response(state: AgentState, runtime: Runtime[AgentContext]) -> dict:
         # Chỉ giữ khối cảnh báo: người có dấu hiệu cấp cứu không được thấy gói khám hay thẻ đặt lịch.
@@ -147,9 +150,12 @@ def build_graph(model: BaseChatModel, checkpointer) -> CompiledStateGraph:
                 alerts = _with_new_alerts(alerts, artifact["hits"])
             else:
                 blocks.append(artifact)
-        return {"messages": [results[c["id"]] for c in calls],  # kết quả theo đúng thứ tự tool call
-                "red_flag": red, "conversation_flag": worst([state.get("conversation_flag"), red]),
-                "alerts": alerts, "blocks": blocks}
+        out: dict = {"messages": [results[c["id"]] for c in calls],  # kết quả theo đúng thứ tự tool call
+                     "red_flag": red, "conversation_flag": worst([state.get("conversation_flag"), red]),
+                     "alerts": alerts, "blocks": blocks}
+        if red == "emergency":
+            out["emergency_cleared"] = False
+        return out
 
     def output_guard(state: AgentState, runtime: Runtime[AgentContext]) -> dict:
         last = state["messages"][-1]

@@ -1,4 +1,7 @@
+from pathlib import Path
+
 import pytest
+import yaml
 from conftest import tomorrow_at
 from fakes import ai_tool
 from fastapi.testclient import TestClient
@@ -6,8 +9,11 @@ from langchain_core.messages import AIMessage, HumanMessage
 from sqlalchemy import func, select
 from test_chat_api import limit, new_conv, say
 
+from app.agent.graph import get_agent
 from app.main import app
 from app.models import Booking, ChatMessage
+from app.services.chat import BUSY
+from app.services.quick import CLEARED_TEXT
 
 SEARCH = {"action": "search", "for_whom": "other", "age_group": "30-39", "gender": "male",
           "purpose": "tong-quat", "city": "Hà Nội"}
@@ -129,3 +135,75 @@ def test_quick_daily_limit(client, catalog, agent_with, monkeypatch):
     monkeypatch.setattr("app.services.chat.QUICK_DAILY_LIMIT", 2)
     cid = new_conv(client)
     assert [quick(client, cid, **SEARCH).status_code for _ in range(3)] == [200, 200, 429]
+
+
+EMERGENCY = "Tự nhiên tôi đau thắt ngực, vã mồ hôi"
+SEE_DOCTOR = yaml.safe_load((Path(__file__).parent / "red_flag_messages.yaml").read_text("utf-8"))["sot_keo_dai"][0]
+
+
+def types(r, i=1):
+    return [b["type"] for b in r.json()["messages"][i]["blocks"]]
+
+
+def test_emergency_blocks_commands_until_cleared(client, catalog, agent_with, make_slot):
+    agent_with()  # cấp cứu đi thẳng urgent_response, không gọi model
+    cid = new_conv(client)
+    say(client, cid, EMERGENCY)
+    r = quick(client, cid, **SEARCH)
+    assert types(r) == ["urgent", "quick_gate", "disclaimer"] and "115" in r.json()["messages"][1]["text"]
+    assert r.json()["messages"][1]["blocks"][1]["retry"] == {**SEARCH, "offset": 0}
+    r = quick(client, cid, action="clear_emergency", retry=SEARCH)
+    assert r.json()["messages"][0]["text"] == "Tôi đã được bác sĩ khám và ổn rồi"
+    assert types(r)[:2] == ["urgent", "packages"]
+    make_slot("ALP", tomorrow_at(9))
+    assert types(quick(client, cid, action="slots", package_code="ALP-CB01"))[:2] == ["urgent", "slots"]
+
+
+def test_book_is_gated_too(customer_client, catalog, db, agent_with, make_slot):
+    agent_with()
+    slot = make_slot("ALP", tomorrow_at(9))
+    cid = new_conv(customer_client)
+    say(customer_client, cid, EMERGENCY)
+    r = quick(customer_client, cid, action="book", package_code="ALP-CB01", slot_id=slot.id)
+    assert "quick_gate" in types(r) and count(db, Booking) == 0
+
+
+def test_new_emergency_needs_clearing_again(client, catalog, agent_with):
+    agent_with()
+    cid = new_conv(client)
+    say(client, cid, EMERGENCY)
+    quick(client, cid, action="clear_emergency", retry=SEARCH)
+    say(client, cid, EMERGENCY)
+    assert "quick_gate" in types(quick(client, cid, **SEARCH))
+
+
+def test_see_doctor_adds_note(client, catalog, agent_with):
+    agent_with(AIMessage(content="Bạn nên đi khám bác sĩ chuyên khoa trước nhé."))
+    cid = new_conv(client)
+    say(client, cid, SEE_DOCTOR)
+    t = types(quick(client, cid, **SEARCH))
+    assert "packages" in t and "see_doctor" in t
+
+
+def test_checkpoint_read_failure_is_busy(client, catalog, agent_with, monkeypatch):  # Review Focus 3
+    agent_with()
+    cid = new_conv(client)
+    graph = app.dependency_overrides[get_agent]()
+
+    def boom(*a, **k):
+        raise RuntimeError("checkpoint down")
+
+    monkeypatch.setattr(graph, "get_state", boom)
+    r = quick(client, cid, **SEARCH)
+    assert r.status_code == 200 and r.json()["messages"][1]["text"] == BUSY
+    assert r.json()["messages"][1]["blocks"] == []
+
+
+def test_clear_emergency_without_retry(client, catalog, agent_with):
+    agent_with()
+    cid = new_conv(client)
+    say(client, cid, EMERGENCY)
+    r = quick(client, cid, action="clear_emergency")
+    assert r.status_code == 200
+    assert r.json()["messages"][0]["text"] == CLEARED_TEXT and "Đặt khám nhanh" in r.json()["messages"][1]["text"]
+    assert "packages" in types(quick(client, cid, **SEARCH))  # đã gỡ cờ: lệnh sau chạy bình thường

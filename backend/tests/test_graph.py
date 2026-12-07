@@ -214,3 +214,20 @@ def test_emergency_carries_to_next_turn(ctx):  # review I4
                    context=ctx)
     assert "115" in model.calls[0]["messages"][0].content
     assert out["blocks"][0]["type"] == "urgent"
+
+
+def test_new_emergency_resets_clearance(ctx):
+    graph = build_graph(FakeToolModel(messages=iter([])), InMemorySaver())
+    cfg = {"configurable": {"thread_id": "t-clear"}}
+    graph.update_state(cfg, {"messages": [], "emergency_cleared": True}, as_node="output_guard")
+    out = graph.invoke(turn_input("Tự nhiên tôi đau thắt ngực, vã mồ hôi", {}, None), cfg, context=ctx)
+    assert out["emergency_cleared"] is False
+
+
+def test_emergency_from_tool_resets_clearance(ctx):
+    model = FakeToolModel(messages=iter([ai_tool("check_symptoms", symptom_codes=["kho_tho"])]))
+    graph = build_graph(model, InMemorySaver())
+    cfg = {"configurable": {"thread_id": "t-clear-tool"}}
+    graph.update_state(cfg, {"messages": [], "emergency_cleared": True}, as_node="output_guard")
+    out = graph.invoke(turn_input("dạo này tôi hay mệt", {}, None), cfg, context=ctx)
+    assert out["red_flag"] == "emergency" and out["emergency_cleared"] is False

@@ -223,6 +223,9 @@ def send_message(db: Session, agent: CompiledStateGraph, conv: Conversation, *, 
 
 
 _NO_RETRY_TEXT = "Cảm ơn bạn đã cho Medi biết nhé. Khi cần tìm gói khám, bạn bấm \"Đặt khám nhanh\" để mình giúp liền nè."
+_GATE_TEXT = ("Bạn đang có dấu hiệu cần chăm sóc y tế gấp. Nếu dấu hiệu còn hoặc bạn chưa được bác sĩ khám, "
+              "hãy gọi 115 hoặc đến khoa cấp cứu gần nhất ngay nhé. Nếu bạn đã được bác sĩ khám và ổn rồi, "
+              "bấm nút bên dưới để Medi tiếp tục giúp bạn.")
 
 
 def run_quick(db: Session, agent: CompiledStateGraph, conv: Conversation, cmd: QuickCommand, *, user: User | None,
@@ -245,23 +248,41 @@ def run_quick(db: Session, agent: CompiledStateGraph, conv: Conversation, cmd: Q
     profile = None
     if user is not None and user.birth_date is not None and user.gender is not None:
         profile = (age_of(user.birth_date), user.gender)
-    abandon_pending(agent, conv)
-    values = agent.get_state(_cfg(conv)).values
+    try:  # lỗi nhập (thiếu nhóm tuổi, giới) báo trước khi chạm checkpoint: không tác dụng phụ
+        user_text = quick.describe(db, target, profile=profile) if target is not None else CLEARED_TEXT
+    except QuickError as e:
+        raise ChatError(e.code) from e
+    if clearing:
+        user_text = CLEARED_TEXT
 
+    try:  # không đọc được checkpoint thì không biết cờ cấp cứu: đóng an toàn, không chạy lệnh nào
+        abandon_pending(agent, conv)
+        values = agent.get_state(_cfg(conv)).values
+    except Exception as e:  # noqa: BLE001
+        log.warning("quick checkpoint read failed: %s", type(e).__name__)
+        asked = _save(db, conv, "user", user_text, source="quick")
+        replied = _save(db, conv, "assistant", BUSY, source="quick", blocks=[])
+        return TurnOut(messages=[MessageOut.model_validate(asked), MessageOut.model_validate(replied)],
+                       pending_confirmation=None, remaining_today=remaining_today(db, user=user, guest_id=guest_id))
+
+    flag = values.get("conversation_flag")
+    cleared = True if clearing else values.get("emergency_cleared", False)
     try:
         if target is None:
-            step = QuickStep(CLEARED_TEXT, _NO_RETRY_TEXT, [], {"action": "clear_emergency"})
+            step = QuickStep(user_text=CLEARED_TEXT, medi_text=_NO_RETRY_TEXT, blocks=[],
+                             data={"action": "clear_emergency"})
+        elif flag == "emergency" and not cleared:
+            step = QuickStep(user_text=user_text, medi_text=_GATE_TEXT,
+                             blocks=[{"type": "quick_gate", "retry": target.model_dump(mode="json")}],
+                             data={"action": target.action, "blocked": "emergency"})
         else:
             step = quick.run_command(db, target, user_id=user.id if user else None, profile=profile)
-            if clearing:
-                step.user_text = CLEARED_TEXT
+            step.user_text = user_text
     except QuickError as e:
         raise ChatError(e.code) from e
 
     asked = _save(db, conv, "user", step.user_text, source="quick")
-    replied = _save(db, conv, "assistant", step.medi_text, source="quick",
-                    blocks=finish_blocks(step.blocks, values.get("conversation_flag")))
-    cleared = True if clearing else values.get("emergency_cleared", False)
+    replied = _save(db, conv, "assistant", step.medi_text, source="quick", blocks=finish_blocks(step.blocks, flag))
     try:
         agent.update_state(_cfg(conv), {"messages": quick.checkpoint_messages(step), "emergency_cleared": cleared},
                            as_node="output_guard")
