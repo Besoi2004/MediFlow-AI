@@ -80,6 +80,41 @@ def check_booking(c: httpx.Client) -> None:
         raise StepFailed(f"hủy lịch xong trạng thái là {cancelled['status']}")
 
 
+def _quick(c: httpx.Client, conv_id: int, command: dict, remaining: int) -> list[dict]:
+    """Gửi một lệnh nút bấm, kiểm lệnh không trừ lượt chat, trả về các khối của lượt đó."""
+    turn = _json(c.post(f"/api/conversations/{conv_id}/quick", json=command))
+    if turn["remaining_today"] != remaining:
+        raise StepFailed("lệnh đặt khám nhanh bị trừ lượt chat")
+    return [b for m in turn["messages"] for b in m["blocks"]]
+
+
+def _block(blocks: list[dict], kind: str, step: str) -> dict:
+    found = next((b for b in blocks if b.get("type") == kind), None)
+    if found is None:
+        raise StepFailed(f"lệnh {step} không trả khối {kind}")
+    return found
+
+
+def check_quick_booking(c: httpx.Client) -> None:
+    conv = _json(c.post("/api/conversations"))
+    remaining = conv["remaining_today"]
+    cid = conv["id"]
+    blocks = _quick(c, cid, {"action": "search", "for_whom": "self", "purpose": "tong-quat", "city": "Hà Nội"}, remaining)
+    found = _block(blocks, "packages", "tìm gói")
+    if SMOKE_PACKAGE not in [p["code"] for p in found["packages"]]:
+        raise StepFailed(f"lệnh tìm gói không có {SMOKE_PACKAGE}")
+    blocks = _quick(c, cid, {"action": "slots", "package_code": SMOKE_PACKAGE}, remaining)
+    free = [s for s in _block(blocks, "slots", "xem giờ")["slots"] if s["remaining"] > 0]
+    if not free:
+        raise StepFailed(f"{SMOKE_PACKAGE} không có khung giờ trống")
+    pick = {"package_code": SMOKE_PACKAGE, "slot_id": free[0]["id"]}
+    _block(_quick(c, cid, {"action": "pick_slot", **pick}, remaining), "quick_confirm", "chọn giờ")
+    booked = _block(_quick(c, cid, {"action": "book", **pick}, remaining), "booked", "đặt lịch")
+    cancelled = _json(c.post(f"/api/bookings/{booked['booking']['id']}/cancel"))
+    if cancelled["status"] != "cancelled":
+        raise StepFailed(f"hủy lịch xong trạng thái là {cancelled['status']}")
+
+
 def check_chat(c: httpx.Client) -> None:
     conv = _json(c.post("/api/conversations"))
     turn = _json(c.post(f"/api/conversations/{conv['id']}/messages", json={"text": CHAT_QUESTION}))
@@ -95,6 +130,7 @@ STEPS: list[tuple[str, Callable[[httpx.Client], None]]] = [
     ("đăng ký tài khoản", check_register),
     ("cookie đăng nhập (/auth/me)", check_me),
     ("đặt lịch, checklist, hủy lịch", check_booking),
+    ("đặt khám nhanh bằng nút, hủy lịch", check_quick_booking),
 ]
 
 
