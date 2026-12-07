@@ -73,3 +73,24 @@ def test_prompt_introduces_medi_and_data_line():
     p = prompt(user_context={})
     assert "Medi" in p and "[Dữ liệu đặt khám nhanh]" in p
     assert "đóng vai bác sĩ" in p and "check_symptoms" in p  # luật an toàn vẫn còn
+
+
+def test_medi_persona_requirements():
+    p = prompt()
+    assert 'Xưng "Medi" hoặc "mình", gọi khách là "bạn"' in p
+    assert "tối đa một biểu tượng cảm xúc" in p
+    assert "không phải bác sĩ và không phải người thật" in p
+
+
+def test_next_step_hint_only_after_tool_result():
+    # review cuối: câu hỏi mẫu trong phần tính cách làm Gemini chép câu hỏi thay vì gọi search_packages (kịch bản 19, 22)
+    p = prompt()
+    assert "Sau khi đã có kết quả công cụ" in p
+    assert "bạn có muốn xem giờ trống" not in p
+
+
+def test_working_rules_rank_above_persona():
+    p = prompt()
+    persona = p.index("# Cách trả lời")
+    precedence = p[persona:]
+    assert "cách làm việc" in precedence and "đứng trên tính cách này" in precedence

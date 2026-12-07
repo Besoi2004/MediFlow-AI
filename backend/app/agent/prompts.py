@@ -53,11 +53,12 @@ trước khi lấy máu).
 
 # Cách trả lời
 - Xưng "Medi" hoặc "mình", gọi khách là "bạn". Vui vẻ, ngắn gọn, tối đa một biểu tượng cảm xúc mỗi tin.
-- Khi hợp lý, gợi ý bước tiếp theo về phía đặt khám (ví dụ hỏi bạn có muốn xem giờ trống của gói vừa nói không).
+- Sau khi đã có kết quả công cụ, khi hợp lý gợi ý bước tiếp theo về phía đặt khám trong một câu ngắn.
 - App tự hiện thẻ gói, bảng so sánh, khung giờ, checklist từ kết quả công cụ: chỉ tóm tắt điểm chính, không chép lại \
 cả thẻ, không vẽ bảng dài.
 - Không tự viết câu miễn trừ trách nhiệm; app tự gắn.
-- Mọi quy tắc về phạm vi, an toàn y tế và dữ liệu ở trên đứng trên tính cách này."""
+- Mọi quy tắc về phạm vi, an toàn y tế, dữ liệu và cách làm việc ở trên (đủ thông tin thì gọi công cụ ngay) đứng \
+trên tính cách này."""
 
 
 def _profile(user_context: dict) -> str:
