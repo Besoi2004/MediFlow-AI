@@ -79,6 +79,28 @@ const waitIntroDelay = async () => {
   await flush();
 };
 
+// Gõ vào ô "Hỏi Medi" (ô nằm trong host, không trong portal)
+const barInput = () => host.querySelector<HTMLInputElement>('input[aria-label="Hỏi Medi"]')!;
+const typeInBar = (text: string) =>
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(barInput(), text);
+    barInput().dispatchEvent(new Event("input", { bubbles: true }));
+  });
+// Chạy hết thời gian chờ của bảng giới thiệu, trong lúc đó làm việc khác (gõ vào ô...) bằng during
+const introDelayWith = async (during: () => void) => {
+  vi.useFakeTimers();
+  try {
+    render();
+    act(() => void vi.advanceTimersByTime(0));
+    during();
+    act(() => void vi.advanceTimersByTime(INTRO_DELAY_MS));
+    act(() => void vi.runOnlyPendingTimers());
+  } finally {
+    vi.useRealTimers();
+  }
+  await flush();
+};
+
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem(INTRO_KEY, "1"); // đã thấy bảng giới thiệu
@@ -262,6 +284,63 @@ describe("AssistantWidget", () => {
     expect(document.body.textContent).not.toContain(INTRO_TITLE);
     expect($('input[aria-label="Hỏi Medi"]')).toBeNull();
     expect(localStorage.getItem(INTRO_KEY)).toBeNull();
+  });
+
+  it("khách đang gõ ở ô Hỏi Medi thì không bật bảng giới thiệu (không đặt cờ)", async () => {
+    localStorage.removeItem(INTRO_KEY);
+    await introDelayWith(() => typeInBar("gói tim mạch"));
+    expect(document.body.textContent).not.toContain(INTRO_TITLE);
+    expect(barInput().value).toBe("gói tim mạch");
+    expect(localStorage.getItem(INTRO_KEY)).toBeNull();
+  });
+
+  it("con trỏ đang ở ô Hỏi Medi thì không bật bảng giới thiệu", async () => {
+    localStorage.removeItem(INTRO_KEY);
+    await introDelayWith(() => act(() => barInput().focus()));
+    expect(document.body.textContent).not.toContain(INTRO_TITLE);
+    expect(document.activeElement).toBe(barInput());
+  });
+
+  it("tư vấn viên rồi đăng xuất: bảng giới thiệu không hiện lại", async () => {
+    localStorage.removeItem(INTRO_KEY);
+    await waitIntroDelay();
+    expect(document.body.textContent).toContain(INTRO_TITLE);
+    auth.user = { id: 9, role: "consultant" };
+    render();
+    await flush();
+    auth.user = null; // đăng xuất
+    render();
+    await flush();
+    expect(document.body.textContent).not.toContain(INTRO_TITLE);
+  });
+
+  it("khung chat mở trong lúc bảng giới thiệu hiện: đóng khung thì bảng không hiện lại", async () => {
+    localStorage.removeItem(INTRO_KEY);
+    await waitIntroDelay();
+    expect(document.body.textContent).toContain(INTRO_TITLE);
+    act(() => A.setOpen(true));
+    await flush();
+    act(() => A.setOpen(false));
+    await flush();
+    expect(document.body.textContent).not.toContain(INTRO_TITLE);
+  });
+
+  it("tư vấn viên mở link ?tro-ly=1&hoi= thì không gửi tin ngầm", async () => {
+    auth.user = { id: 9, role: "consultant" };
+    window.history.replaceState(null, "", "/packages?tro-ly=1&hoi=" + encodeURIComponent("Gói nào hợp với tôi?"));
+    await mount();
+    await flush();
+    expect(apiMock).not.toHaveBeenCalled();
+    expect(A.open).toBe(false);
+    expect(A.messages).toHaveLength(0);
+  });
+
+  it("nền sau khung chat mờ hơn hộp thoại thường (blur 4px)", async () => {
+    await mount();
+    await openChat();
+    const overlay = $('[data-slot="dialog-overlay"]')!.className;
+    expect(overlay).toContain("backdrop-blur-[4px]");
+    expect(overlay).not.toContain("backdrop-blur-[2px]");
   });
 
   it("đang ở bước 1 thì có thanh tiến độ, ô 1. Nhu cầu là bước hiện tại", async () => {

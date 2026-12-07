@@ -1,7 +1,7 @@
 "use client";
 
 import { SendHorizontal, SquarePen, X } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { AskMediBar } from "@/components/assistant/AskMediBar";
 import { useAssistant } from "@/components/assistant/AssistantProvider";
@@ -43,6 +43,12 @@ export function AssistantWidget() {
   const [intro, setIntro] = useState(false);
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const consultant = user?.role === "consultant";
+  // Khách đang gõ ở ô Hỏi Medi (con trỏ trong ô hoặc ô có chữ): bảng giới thiệu không bật lên giật con trỏ
+  const typingRef = useRef(false);
+  const onTypingChange = useCallback((typing: boolean) => {
+    typingRef.current = typing;
+  }, []);
 
   // Trang chủ mở trợ lý bằng /packages?tro-ly=1 (kèm câu hỏi đã cất, hoặc ?hoi=). Trả true khi đã mở theo link.
   // Effect event: đọc send mới nhất (send đổi theo ngữ cảnh trang) mà effect mount không phải chạy lại.
@@ -53,15 +59,18 @@ export function AssistantWidget() {
     url.searchParams.delete("tro-ly");
     url.searchParams.delete("hoi");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    // Tư vấn viên không có Medi: không mở, không gửi tin ngầm (chỉ chặn được khi đã biết tài khoản)
+    if (consultant) return true;
     setOpen(true);
     if (req.send) send(req.send);
     else if (req.prefill) setDraft(req.prefill);
     return true;
   });
 
-  // Bảng giới thiệu chỉ cho khách chưa thấy lần nào, và không chen ngang khi khung chat đã mở
+  // Bảng giới thiệu chỉ cho khách chưa thấy lần nào, và không chen ngang khi khung chat đã mở hoặc khách đang gõ
+  // (lần này bỏ qua, không đặt cờ: lần vào sau vẫn hiện)
   const offerIntro = useEffectEvent(() => {
-    if (!open && shouldShowIntro(safeStorage())) setIntro(true);
+    if (!open && !consultant && !typingRef.current && shouldShowIntro(safeStorage())) setIntro(true);
   });
 
   // Chạy trong hẹn giờ sau khi gắn vào trang: URL và localStorage không có lúc render phía máy chủ. Không chờ
@@ -77,7 +86,10 @@ export function AssistantWidget() {
     };
   }, []);
 
-  if (user?.role === "consultant") return null;
+  // Khung chat đã mở (đã tính là thấy) hoặc hóa ra là tư vấn viên: bỏ hẳn bảng giới thiệu, không để nó hiện lại
+  // khi đóng khung hay đăng xuất. Chỉnh state ngay lúc render (cách React khuyên thay cho effect).
+  if (intro && (open || consultant)) setIntro(false);
+  if (consultant) return null;
 
   const skipIntro = () => {
     markIntroSeen(safeStorage());
@@ -98,7 +110,7 @@ export function AssistantWidget() {
 
   return (
     <>
-      <AskMediBar />
+      <AskMediBar onTypingChange={onTypingChange} />
       <MediIntro open={intro && !open} onSkip={skipIntro} onContinue={continueIntro} />
       {mobile ? (
         <Sheet open={open} onOpenChange={setOpen}>
@@ -114,6 +126,7 @@ export function AssistantWidget() {
             showCloseButton={false}
             initialFocus={inputRef}
             finalFocus={false}
+            overlayClassName="supports-backdrop-filter:backdrop-blur-[4px]"
             className="medi-rise flex h-[min(640px,calc(100dvh-48px))] w-[min(420px,calc(100vw-32px))] max-w-none flex-col gap-0 overflow-hidden rounded-3xl bg-background p-0 sm:max-w-none"
           >
             {panel(DialogTitle, DialogDescription)}

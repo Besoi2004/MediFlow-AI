@@ -14,7 +14,8 @@ const COLLAPSE_AFTER_PX = 120;
 
 // Ô "Hỏi Medi" cố định giữa đáy mọi trang app (ẩn khi khung chat đang mở). Máy tính: gõ câu hỏi rồi Enter, hoặc bấm
 // "Đặt khám nhanh". Điện thoại: cả ô là một nút mở khung chat toàn màn hình.
-export function AskMediBar() {
+// onTypingChange: báo khi khách bắt đầu/thôi gõ (con trỏ trong ô hoặc ô có chữ), để bảng giới thiệu không chen ngang.
+export function AskMediBar({ onTypingChange }: { onTypingChange?(typing: boolean): void } = {}) {
   const { open, setOpen, send, startQuick } = useAssistant();
   const mobile = useMediaQuery(MOBILE_QUERY);
   const reduced = useMediaQuery(REDUCED_MOTION_QUERY);
@@ -24,6 +25,10 @@ export function AskMediBar() {
   const [collapsed, setCollapsed] = useState(false);
   const mainRef = useRef<HTMLInputElement & HTMLButtonElement>(null);
   const busyTyping = focused || draft !== "";
+
+  useEffect(() => {
+    onTypingChange?.(busyTyping);
+  }, [busyTyping, onTypingChange]);
 
   // Chữ gợi ý xoay vòng; đứng yên khi khách chọn giảm chuyển động, đang gõ, hoặc con trỏ đang ở trong ô
   useEffect(() => {

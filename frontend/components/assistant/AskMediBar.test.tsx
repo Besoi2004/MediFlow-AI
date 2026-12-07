@@ -22,11 +22,14 @@ let host: HTMLDivElement;
 const flush = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 const input = (label: string) => host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
 const queryButton = (text: string) => [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === text) ?? null;
-const type = async (el: HTMLInputElement, text: string) => {
+// Đặt chữ vào ô (không chờ hẹn giờ: dùng được cả khi đang giả giờ)
+const setValue = (el: HTMLInputElement, text: string) =>
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, text);
     el.dispatchEvent(new Event("input", { bubbles: true }));
   });
+const type = async (el: HTMLInputElement, text: string) => {
+  setValue(el, text);
   await flush();
 };
 const submit = async () => {
@@ -105,12 +108,21 @@ describe("AskMediBar", () => {
     expect(input("Hỏi Medi").placeholder).toBe(ASK_HINTS[0]);
   });
 
-  it("đứng yên khi ô đang có chữ", async () => {
-    await renderBar();
-    await type(input("Hỏi Medi"), "gói tim");
-    vi.useFakeTimers();
+  it("đứng yên khi ô đang có chữ hoặc đang có con trỏ, rời ô trống thì xoay tiếp", async () => {
+    vi.useFakeTimers(); // trước khi render: hẹn giờ xoay chữ là hẹn giờ giả
+    await renderBar({ fakeTimers: true });
+    setValue(input("Hỏi Medi"), "gói tim");
     act(() => void vi.advanceTimersByTime(2 * ASK_HINT_MS));
     expect(input("Hỏi Medi").placeholder).toBe(ASK_HINTS[0]);
+
+    setValue(input("Hỏi Medi"), "");
+    act(() => input("Hỏi Medi").focus());
+    act(() => void vi.advanceTimersByTime(2 * ASK_HINT_MS));
+    expect(input("Hỏi Medi").placeholder).toBe(ASK_HINTS[0]);
+
+    act(() => input("Hỏi Medi").blur());
+    act(() => void vi.advanceTimersByTime(ASK_HINT_MS));
+    expect(input("Hỏi Medi").placeholder).toBe(ASK_HINTS[1]);
   });
 
   it("cuộn xuống thì thu thành nút tròn, cuộn lên thì hiện lại", async () => {
