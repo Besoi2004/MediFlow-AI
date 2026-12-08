@@ -1,9 +1,28 @@
 # MediFlow-AI
 
-Nền tảng đặt lịch gói khám sức khỏe định kỳ của nhiều bệnh viện (dữ liệu mô phỏng), có trợ lý AI tích hợp. Dự án học tập theo đề VMEC-15.
+Nền tảng đặt lịch gói khám sức khỏe định kỳ của nhiều bệnh viện (dữ liệu mô phỏng), có trợ lý AI tích hợp. Dự án học tập.
+
+Bản đang chạy: https://medi-flow-ai-one.vercel.app
 
 - Thiết kế: [docs/superpowers/specs/2026-11-21-mediflow-ai-design.md](docs/superpowers/specs/2026-11-21-mediflow-ai-design.md)
 - Kế hoạch: [docs/superpowers/plans/](docs/superpowers/plans/)
+
+## Tính năng
+
+- **Đặt khám không cần trợ lý:** danh sách bệnh viện, lọc và xem chi tiết gói, so sánh gói (kể cả khác bệnh viện), đặt lịch theo khung giờ, lịch hẹn của tôi, checklist chuẩn bị trước khi khám.
+- **Hai vai trò:** khách hàng và tư vấn viên. Tư vấn viên xem hội thoại, cảnh báo và lịch đặt của khách.
+- **Trợ lý Medi:** hỏi nhu cầu → gợi ý gói → so sánh → đặt lịch (chỉ đặt khi khách bấm xác nhận) → hướng dẫn chuẩn bị. Khách chưa đăng nhập cũng chat được, có giới hạn lượt.
+- **An toàn:** bệnh viện, gói, giá, hạng mục đều lấy từ database; không chẩn đoán, không khuyên xét nghiệm ngoài gói; gặp triệu chứng cấp thì hướng đi khám/cấp cứu; che tên, số điện thoại, email, CCCD trước khi gửi cho LLM.
+
+## Kiến trúc
+
+| Phần | Công nghệ |
+|---|---|
+| Frontend (`frontend/`) | Next.js 16, React 19, Tailwind 4, shadcn/ui |
+| Backend (`backend/`) | FastAPI, SQLAlchemy + Alembic, LangGraph + Gemini |
+| Database | Postgres + pgvector (Docker khi chạy local, Neon khi deploy) |
+
+Giao diện và trợ lý dùng chung `backend/app/services/`, nên đặt lịch qua form hay qua chat đều chạy cùng một quy tắc. Lớp an toàn nằm ở `backend/app/safety/` (luật cố định, không dựa vào LLM).
 
 ## Cần có
 
@@ -108,4 +127,4 @@ File `backend/.env` không nằm trong git, nên trên máy mới phải tạo l
    - `GOOGLE_API_KEY`: key Gemini lấy từ Google AI Studio.
 4. `docker compose up -d`, rồi làm tiếp các bước ở mục "Chạy local" (uv sync, alembic, seed).
 5. `cd backend; uv run pytest`: phải ra toàn bộ PASS trước khi làm tiếp.
-6. Xem `CLAUDE.md` để biết kế hoạch nào làm tiếp theo.
+6. Tiến độ các kế hoạch nằm trong bảng ở `CLAUDE.md`.
