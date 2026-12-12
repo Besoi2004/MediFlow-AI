@@ -21,7 +21,7 @@ export function LoginView() {
     </>
   );
   return (
-    <AuthShell title="Đăng nhập" description="Đăng nhập để đặt lịch khám và xem lịch hẹn của bạn." footer={footer}>
+    <AuthShell mode="login" query={query} title="Đăng nhập" description="Đăng nhập để đặt lịch khám và xem lịch hẹn của bạn." footer={footer}>
       <LoginForm onSuccess={finish} />
     </AuthShell>
   );

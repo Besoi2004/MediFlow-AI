@@ -8,7 +8,7 @@ export function HospitalCard({ hospital }: { hospital: Hospital }) {
   return (
     <Link
       href={`/hospitals/${hospital.code}`}
-      className="group mf-card flex flex-col gap-4 p-5 transition-[translate,box-shadow,border-color] duration-(--dur-base) ease-(--ease-out) hover:-translate-y-1 motion-reduce:hover:translate-y-0 hover:border-brand/30 hover:shadow-lift focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+      className="group mf-card flex flex-col gap-4 rounded-3xl p-6 sm:p-7 transition-[translate,box-shadow,border-color] duration-(--dur-base) ease-(--ease-out) hover:-translate-y-1 motion-reduce:hover:translate-y-0 hover:border-brand/30 hover:shadow-lift focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
     >
       <div className="flex items-start justify-between gap-3">
         <span className="mf-icon size-12 rounded-2xl [&_svg]:size-6">
@@ -20,7 +20,7 @@ export function HospitalCard({ hospital }: { hospital: Hospital }) {
         </Badge>
       </div>
       <div className="space-y-2">
-        <h3 className="text-lg leading-snug font-semibold text-ink">{hospital.name}</h3>
+        <h3 className="text-xl leading-snug font-semibold text-ink">{hospital.name}</h3>
         <p className="text-base text-muted-foreground">{hospital.description}</p>
       </div>
       <dl className="grid gap-2 border-t pt-4 text-sm text-muted-foreground">

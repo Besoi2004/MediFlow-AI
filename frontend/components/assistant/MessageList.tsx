@@ -25,7 +25,7 @@ export function MessageList({ messages, busy, onQuick, onRestart, loggedIn }: {
           <li
             key={`${m.created_at}-${i}`}
             data-role={m.role}
-            className={cn(m.role === "user" ? "grid justify-items-end gap-2 pl-8" : "flex items-start gap-2 pr-2")}
+            className={cn("mf-msg", m.role === "user" ? "grid justify-items-end gap-2 pl-8" : "flex items-start gap-2 pr-2")}
           >
             {m.role === "assistant" && <MediAvatar size={28} animated={false} className="mt-1" />}
             <div className={cn("grid min-w-0 gap-2", m.role === "assistant" ? "flex-1" : "justify-items-end")}>

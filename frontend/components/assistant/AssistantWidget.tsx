@@ -131,7 +131,7 @@ export function AssistantWidget({ askBarHidden = false, askBarFallbackFocus }: {
             initialFocus={inputRef}
             finalFocus={false}
             overlayClassName="supports-backdrop-filter:backdrop-blur-[4px]"
-            className="medi-rise flex h-[min(640px,calc(100dvh-48px))] w-[min(420px,calc(100vw-32px))] max-w-none flex-col gap-0 overflow-hidden rounded-3xl bg-background p-0 sm:max-w-none"
+            className="medi-slide top-4 right-4 bottom-4 left-auto flex h-auto w-[min(440px,calc(100vw-32px))] max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-3xl bg-background p-0 sm:max-w-none"
           >
             {panel(DialogTitle, DialogDescription)}
           </DialogContent>
@@ -223,9 +223,9 @@ function ChatPanel({ onClose, draft, setDraft, inputRef, Title, Description }: {
         {busy && (
           <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
             <span aria-hidden="true" className="flex gap-1">
-              <span className="size-1.5 animate-pulse rounded-full bg-brand" />
-              <span className="size-1.5 animate-pulse rounded-full bg-brand [animation-delay:150ms]" />
-              <span className="size-1.5 animate-pulse rounded-full bg-brand [animation-delay:300ms]" />
+              <span className="mf-dot size-1.5 rounded-full bg-brand" />
+              <span className="mf-dot size-1.5 rounded-full bg-brand [animation-delay:150ms]" />
+              <span className="mf-dot size-1.5 rounded-full bg-brand [animation-delay:300ms]" />
             </span>
             Medi đang trả lời…
           </p>

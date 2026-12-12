@@ -42,7 +42,7 @@ export function BookingCard({ booking, onCancel, highlight, hidePrep }: {
 
   return (
     <article
-      className={cn("mf-card flex flex-col gap-4 p-5 sm:flex-row sm:gap-5", highlight && "border-brand ring-3 ring-brand/20")}
+      className={cn("mf-card flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:gap-5 sm:p-6", highlight && "border-brand ring-3 ring-brand/20")}
       aria-label={highlight ? "Lịch hẹn vừa đặt" : undefined}
     >
       {/* ô ngày: ngày và tháng lớn, thứ bên dưới */}
@@ -50,12 +50,12 @@ export function BookingCard({ booking, onCancel, highlight, hidePrep }: {
         aria-hidden="true"
         className={cn(
           "flex w-full shrink-0 items-center gap-3 rounded-2xl px-4 py-3 sm:w-24 sm:flex-col sm:justify-center sm:gap-0.5 sm:self-start sm:px-2 sm:py-4 sm:text-center",
-          cancelled ? "bg-muted text-muted-foreground" : "bg-brand-soft text-brand-deep",
+          cancelled ? "bg-muted text-muted-foreground" : "bg-ink text-white",
         )}
       >
         <span className="text-2xl leading-none font-semibold tabular-nums sm:text-3xl">{when.day}</span>
         <span className="text-sm font-medium">Tháng {Number(when.month)}</span>
-        <span className="text-sm sm:text-xs">{when.weekday}</span>
+        <span className={cn("text-sm sm:text-xs", !cancelled && "text-teal")}>{when.weekday}</span>
       </div>
 
       <div className={cn("min-w-0 flex-1 space-y-3", cancelled && "opacity-70")}>
@@ -87,14 +87,14 @@ export function BookingCard({ booking, onCancel, highlight, hidePrep }: {
               </Button>
             )}
             {onCancel && (
-              <Button variant="ghost" size="sm" className="text-destructive hover:bg-danger-soft" onClick={onCancel}>
-                Hủy
+              <Button variant="ghost" size="sm" className="bg-danger-soft text-destructive hover:bg-danger-soft/70 hover:text-destructive" onClick={onCancel}>
+                Hủy lịch
               </Button>
             )}
           </div>
         )}
         {prep.open && (
-          <div className="rounded-2xl border bg-surface p-4">
+          <div className="mf-open rounded-2xl border bg-surface p-4">
             {prep.error ? (
               <p role="alert" className="text-base">
                 {prep.error}

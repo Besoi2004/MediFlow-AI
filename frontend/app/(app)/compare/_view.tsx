@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 
 import { usePageContext } from "@/components/assistant/usePageContext";
 import { CompareTable } from "@/components/catalog/CompareTable";
@@ -15,6 +16,7 @@ import { useApi } from "@/lib/useApi";
 
 export function CompareView() {
   const codes = useSearchParams().get("codes");
+  const [diffOnly, setDiffOnly] = useState(false);
   usePageContext(makePageContext("compare", { codes: codes?.split(",") ?? [] }));
   const { data, error, retry } = useApi<CompareData>(codes ? `/packages/compare?codes=${encodeURIComponent(codes)}` : null);
   const back = (
@@ -46,7 +48,19 @@ export function CompareView() {
         <PageSkeleton />
       ) : (
         <div className="space-y-4">
-          <CompareTable data={data} />
+          <button
+            type="button"
+            role="switch"
+            aria-checked={diffOnly}
+            onClick={() => setDiffOnly((d) => !d)}
+            className="group flex min-h-11 items-center gap-3 rounded-full text-base font-medium text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <span aria-hidden="true" className="relative h-7 w-12 shrink-0 rounded-full bg-line-strong transition-colors duration-(--dur-base) group-aria-checked:bg-action">
+              <span className="absolute top-1 left-1 size-5 rounded-full bg-white shadow-card transition-[translate] duration-(--dur-base) ease-(--ease-spring) group-aria-checked:translate-x-5" />
+            </span>
+            Chỉ hiện hạng mục khác nhau
+          </button>
+          <CompareTable data={data} diffOnly={diffOnly} />
           <Disclaimer />
         </div>
       )}

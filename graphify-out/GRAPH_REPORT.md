@@ -1,86 +1,91 @@
 # Graph Report - MediFlow-AI  (2026-12-12)
 
 ## Corpus Check
-- 215 files · ~127,693 words
+- 218 files · ~129,233 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 20 file(s) not represented in the graph (top: (none) 12, .example 2, .css 2)
 
 ## Summary
-- 1981 nodes · 5654 edges · 79 communities (66 shown, 13 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 332 edges (avg confidence: 0.91)
+- 2011 nodes · 5688 edges · 84 communities (72 shown, 12 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 342 edges (avg confidence: 0.91)
 - Token cost: 165,851 input · 0 output
 
 ## Community Hubs (Navigation)
-- Lỗi lệnh nhanh và test
-- Kiến trúc tổng thể
-- AssistantProvider
-- Trang so sánh và cảnh báo
-- Script smoke
 - Test API chat
+- Kiến trúc tổng thể
+- Script smoke
+- Đồ thị LangGraph
 - Form và bộ lọc giao diện
 - Ghi chú dự án và Medi
-- Dịch vụ danh mục gói
-- Tools tra cứu gói
-- Header, nút và Sheet
-- Khung chat nổi
+- Trang so sánh và cảnh báo
 - API chat và nút agent
-- Thẻ khối trong chat
-- Test tools agent
 - Test đặt lịch
+- Dịch vụ danh mục gói
+- Test tools agent
 - Eval hội thoại Gemini
-- API tư vấn viên
 - Cấu hình, LLM và eval
+- Thẻ khối trong chat
 - Test đồ thị agent
+- Tools tra cứu gói
 - Test output guard
-- Đồ thị LangGraph
-- Output guard
-- Seed người dùng và test auth
-- API chat và nút agent (2)
-- Lệnh đặt khám nhanh
-- Schema API
-- API đăng nhập và khách
-- Khởi tạo app FastAPI
-- Vòng đời checkpoint
-- Cờ đỏ và mức nặng
+- Lỗi lệnh nhanh và test
+- Khung chat nổi
+- AssistantProvider
+- Giao diện mới và chuyển động
+- AssistantProvider (2)
 - Fixture test backend
-- Che PII
-- Luật cờ đỏ YAML
+- API đăng nhập và khách
+- Output guard
+- Cờ đỏ và mức nặng
+- Test MediIntro và SlotPicker
+- Lệnh đặt khám nhanh
+- Spike Gemini
 - Ngữ pháp phủ định
+- API chat và nút agent (2)
+- Vòng đời checkpoint
+- Khởi tạo app FastAPI
+- Schema API
+- Che PII
+- Form và bộ lọc giao diện (2)
+- Seed người dùng và test auth
+- Header, nút và Sheet
+- Luật cờ đỏ YAML
+- Khung chat nổi (2)
+- API tư vấn viên
+- Lỗi lệnh nhanh và test (2)
 - Cấu hình shadcn
 - Phụ thuộc dev frontend
-- Trang đăng nhập và hủy lịch
-- Migration Alembic
 - Test AssistantWidget
-- Test MediIntro và SlotPicker
+- Migration Alembic
+- Test đặt lịch (2)
+- Test AskMediBar
 - Cấu hình TypeScript
-- Đồ thị LangGraph (2)
+- Dịch vụ danh mục gói (2)
 - Test prompt
-- Pacer eval và giờ xác nhận
 - Câu mẫu cờ đỏ
 - Docker Compose Postgres
-- Test cấu hình backend
+- Test MediIntro và SlotPicker (3)
+- Định dạng và so sánh gói
+- Khởi tạo app FastAPI (2)
+- Seed người dùng và test auth (2)
 - Tài liệu chuẩn bị (RAG)
 - Trang chủ
-- Định dạng và so sánh gói
 - Phụ thuộc frontend
-- Spike Gemini
-- Đồ thị LangGraph (3)
-- Test AskMediBar
-- Test MediIntro và SlotPicker (2)
-- Giới hạn đăng nhập sai
+- Header, nút và Sheet (2)
+- Lỗi lệnh nhanh và test (3)
 - Danh sách tin nhắn
-- Test MediIntro và SlotPicker (3)
-- API đăng nhập và khách (2)
+- Giới hạn đăng nhập sai
+- Trang đăng nhập và hủy lịch
+- QuickProgress
 - Script frontend
 - Script medi-css
-- QuickProgress
+- Khởi tạo app FastAPI (3)
 - ESLint
 - Icon file
 - Kế hoạch 2: lõi an toàn
 - API chat và nút agent (3)
 - Chuẩn bị khám phụ khoa
-- Trang đăng nhập và hủy lịch (2)
-- Giao diện mới và chuyển động
+- Giao diện mới và chuyển động (2)
 - Kế hoạch 1 và 3
 - Giao diện mới và chuyển động (2)
 - Phụ thuộc frontend (2)
@@ -88,7 +93,7 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `tomorrow_at()` - 56 edges
-2. `react` - 53 edges
+2. `react` - 55 edges
 3. `new_conv()` - 49 edges
 4. `Booking` - 46 edges
 5. `today_vn()` - 45 edges
@@ -96,19 +101,19 @@
 7. `get_settings()` - 43 edges
 8. `Button()` - 43 edges
 9. `User` - 41 edges
-10. `next` - 39 edges
+10. `next` - 40 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `list_available_slots()` --references--> `VN_TZ`  [EXTRACTED]
-  backend/app/services/booking.py → docs/superpowers/plans/2026-11-21-plan-1-khoi-tao-va-backend.md
-- `Query: how create_booking connects Package, TimeSlot and Booking` --references--> `book()`  [EXTRACTED]
-  graphify-out/memory/query_20261121_135555_6d5ba0b5_how_does_create_booking_connect_package__timeslot.md → backend/app/api/bookings.py
+- `seed_slots()` --references--> `VN_TZ`  [EXTRACTED]
+  backend/scripts/seed.py → docs/superpowers/plans/2026-11-21-plan-1-khoi-tao-va-backend.md
 - `Package as the single shared ORM record for price, eligibility, tags and items` --rationale_for--> `Package`  [EXTRACTED]
   graphify-out/memory/query_20261121_134958_edf6de8f_why_does_package_connect_the_catalog_models_commun.md → backend/app/models.py
 - `Query: how create_booking connects Package, TimeSlot and Booking` --references--> `Package`  [EXTRACTED]
   graphify-out/memory/query_20261121_135555_6d5ba0b5_how_does_create_booking_connect_package__timeslot.md → backend/app/models.py
-- `Query: how create_booking connects Package, TimeSlot and Booking` --references--> `Booking`  [EXTRACTED]
+- `Query: how create_booking connects Package, TimeSlot and Booking` --references--> `TimeSlot`  [EXTRACTED]
   graphify-out/memory/query_20261121_135555_6d5ba0b5_how_does_create_booking_connect_package__timeslot.md → backend/app/models.py
+- `Kế hoạch 4 (agent) gọi các module an toàn` --references--> `check()`  [EXTRACTED]
+  docs/superpowers/plans/2026-11-21-plan-2-loi-an-toan.md → backend/app/safety/output_guard.py
 
 ## Import Cycles
 - None detected.
@@ -124,293 +129,319 @@
 - **Ba module lõi an toàn (cờ đỏ, PII, kiểm tra đầu ra)** — backend_app_safety_red_flags_detect, backend_app_safety_pii_redact, backend_app_safety_output_guard_check [EXTRACTED 1.00]
 - **Pipeline trợ lý LangGraph an toàn** — docs_superpowers_plans_2026_11_21_plan_4_agent_langgraph_graph, docs_superpowers_plans_2026_11_21_plan_4_agent_red_flag_two_layer, docs_superpowers_plans_2026_11_21_plan_4_agent_output_guard_node, docs_superpowers_plans_2026_11_21_plan_4_agent_agent_tools [EXTRACTED 1.00]
 - **Starter template SVG assets in frontend/public** — frontend_public_file, frontend_public_globe, frontend_public_next, frontend_public_vercel, frontend_public_window [INFERRED 0.75]
+- **Giữ nguyên bộ kit trang chủ khi thêm chuyển động** — claude_home_taste_kit, docs_superpowers_specs_2026_12_12_dong_bo_giao_dien_design_scroll_driven_animation, docs_superpowers_specs_2026_12_12_dong_bo_giao_dien_design_out_of_scope, docs_superpowers_plans_2026_12_12_plan_9_dong_bo_giao_dien_home_reveal [INFERRED 0.85]
 - **Luồng xử lý lỗi giao diện (api, 422, safeNext, ErrorState)** — docs_superpowers_plans_2026_11_21_plan_3_giao_dien_dat_kham_lib_api, docs_superpowers_plans_2026_11_21_plan_3_giao_dien_dat_kham_vi_422_handler, docs_superpowers_plans_2026_11_21_plan_3_giao_dien_dat_kham_lib_nav, docs_superpowers_plans_2026_11_21_plan_3_giao_dien_dat_kham_pagestate [INFERRED 0.85]
+- **Hệ chuyển động Kế hoạch 9 (keyframes app, Medi trượt, home-reveal, reduced-motion)** — docs_superpowers_plans_2026_12_12_plan_9_dong_bo_giao_dien_globals_keyframes, docs_superpowers_plans_2026_12_12_plan_9_dong_bo_giao_dien_medi_slide, docs_superpowers_plans_2026_12_12_plan_9_dong_bo_giao_dien_home_reveal, docs_superpowers_plans_2026_12_12_plan_9_dong_bo_giao_dien_motion_constraints [INFERRED 0.85]
 
-## Communities (79 total, 13 thin omitted)
+## Communities (84 total, 12 thin omitted)
 
-### Community 0 - "Lỗi lệnh nhanh và test"
-Cohesion: 0.05
-Nodes (51): QuickError, today_vn(), VN_TZ, _check_pending_time(), seed_slots(), main(), topup(), tomorrow_at() (+43 more)
+### Community 0 - "Test API chat"
+Cohesion: 0.06
+Nodes (81): ChatMessage, QuickError, tomorrow_at(), _booking_call(), _BrokenAgent, limit(), new_conv(), say() (+73 more)
 
 ### Community 1 - "Kiến trúc tổng thể"
 Cohesion: 0.05
 Nodes (65): LangGraph agent graph, agent node (LLM + tools), Agent state (messages, user_context, page_context, red_flag, turn_blocks), alerts table, Overall architecture (Next.js → FastAPI → Postgres/pgvector), Assistant auto-open on first visit (assistant_seen), Floating assistant panel, Auth: argon2 password hashing + JWT httpOnly cookie (+57 more)
 
-### Community 2 - "AssistantProvider"
-Cohesion: 0.06
-Nodes (59): Assistant, AssistantContext, AssistantProvider(), errorOf(), Stale, { apiMock, auth }, PENDING, Probe() (+51 more)
-
-### Community 3 - "Trang so sánh và cảnh báo"
-Cohesion: 0.12
-Nodes (43): metadata, Page(), BookView(), shortWhen(), metadata, Page(), BookingsView(), metadata (+35 more)
-
-### Community 4 - "Script smoke"
+### Community 2 - "Script smoke"
 Cohesion: 0.06
 Nodes (44): _block(), _blocks(), _cancel_active(), check_booking(), check_chat(), check_health(), check_me(), check_packages() (+36 more)
 
-### Community 5 - "Test API chat"
-Cohesion: 0.09
-Nodes (56): ChatMessage, _booking_call(), _BrokenAgent, limit(), new_conv(), say(), test_abandoned_booking_note_only_on_booking_call(), test_alert_saved_when_llm_fails() (+48 more)
-
-### Community 6 - "Form và bộ lọc giao diện"
-Cohesion: 0.10
-Nodes (41): Alerts, AlertsPanel(), STATUS_ITEMS, ConsultantView(), STATUS_ITEMS, LoginView(), metadata, Page() (+33 more)
-
-### Community 7 - "Ghi chú dự án và Medi"
-Cohesion: 0.05
-Nodes (46): MediFlow-AI — ghi chú cho Claude, Bảng kế hoạch 1–8 và trạng thái, Cấu trúc frontend: route group (app) và trang chủ taste-skill, Đồ thị tri thức graphify-out, Medi: đặt khám nhanh 3 bước — Kế hoạch 7, AskMediBar, ChatMessage.source (chat | quick), check_quick_booking (bước smoke đặt khám nhanh) (+38 more)
-
-### Community 8 - "Dịch vụ danh mục gói"
+### Community 3 - "Đồ thị LangGraph"
 Cohesion: 0.07
-Nodes (26): Base, Hospital, _pk(), ServiceItem, CompareOut, CompareRow, CatalogError, compare_packages() (+18 more)
+Nodes (25): build_graph(), agent(), output_guard(), prompt(), safety_check(), tools(), _customer_texts(), flag_of() (+17 more)
 
-### Community 9 - "Tools tra cứu gói"
-Cohesion: 0.09
-Nodes (20): _brief(), check_symptoms(), compare_packages(), _error(), get_available_slots(), get_package_details(), get_prep_checklist(), _json() (+12 more)
-
-### Community 10 - "Header, nút và Sheet"
+### Community 4 - "Form và bộ lọc giao diện"
 Cohesion: 0.10
-Nodes (29): AppLayout(), viewport, POINTS, BrandLink(), BrandMark(), CompareBar(), HospitalCard(), PackageCard() (+21 more)
+Nodes (38): Alerts, AlertsPanel(), STATUS_ITEMS, metadata, Page(), ConsultantView(), STATUS_ITEMS, Field() (+30 more)
 
-### Community 11 - "Khung chat nổi"
-Cohesion: 0.12
-Nodes (30): AskMediBar(), useAssistant(), AssistantWidget(), ChatPanel(), TitleLike, BookingConfirm(), MediAvatar(), MediIntro() (+22 more)
+### Community 5 - "Ghi chú dự án và Medi"
+Cohesion: 0.05
+Nodes (42): Medi: đặt khám nhanh 3 bước — Kế hoạch 7, AskMediBar, ChatMessage.source (chat | quick), check_quick_booking (bước smoke đặt khám nhanh), booking.check_slot và textnorm.vn_label (chuyển từ agent/tools.py), AgentState.emergency_cleared và khối quick_gate, Kịch bản eval 29–33 (khóa quick, no_age_question), HomeMedi (khung chat trong Shadow DOM) (+34 more)
 
-### Community 12 - "API chat và nút agent"
-Cohesion: 0.15
-Nodes (25): Conversation, MessageOut, TurnOut, abandon_pending(), age_of(), agent_context(), _alerts_this_turn(), _cfg() (+17 more)
+### Community 6 - "Trang so sánh và cảnh báo"
+Cohesion: 0.16
+Nodes (33): metadata, Page(), BookView(), shortWhen(), metadata, Page(), CompareView(), metadata (+25 more)
 
-### Community 13 - "Thẻ khối trong chat"
-Cohesion: 0.14
-Nodes (31): BlockView(), Note(), MessageList(), QuickConfirmCard(), UrgentAlert(), BookingCard(), BookingSummary(), PrepChecklist() (+23 more)
+### Community 7 - "API chat và nút agent"
+Cohesion: 0.13
+Nodes (24): finish_blocks(), AgentContext, Conversation, MessageOut, TurnOut, abandon_pending(), age_of(), agent_context() (+16 more)
 
-### Community 14 - "Test tools agent"
+### Community 8 - "Test đặt lịch"
+Cohesion: 0.13
+Nodes (22): book(), cancel(), checklist(), my_bookings(), Booking, BookingOut, ConsultantBookingOut, BookingError (+14 more)
+
+### Community 9 - "Dịch vụ danh mục gói"
+Cohesion: 0.09
+Nodes (21): Hospital, Package, ChecklistItem, CompareRow, _active_packages(), CatalogError, compare_packages(), get_hospital() (+13 more)
+
+### Community 10 - "Test tools agent"
 Cohesion: 0.11
 Nodes (24): Chunk, chunk_markdown(), search_prep_docs(), seed_prep_docs(), execute_tool_call(), PrepChunk, test_chunk_markdown_by_heading(), test_chunk_markdown_skips_empty_intro() (+16 more)
 
-### Community 15 - "Test đặt lịch"
-Cohesion: 0.11
-Nodes (26): TimeSlot, check_slot(), create_booking(), list_available_slots(), list_bookings(), _local_day_start(), _lock(), _now() (+18 more)
-
-### Community 16 - "Eval hội thoại Gemini"
+### Community 11 - "Eval hội thoại Gemini"
 Cohesion: 0.05
 Nodes (36): Kế hoạch 3: Giao diện đặt khám, AuthProvider / useAuth, Trang đặt lịch /book/[code], Trang danh mục (home, hospitals, packages, compare), CompareTable, Trang tư vấn viên /consultant, lib/api.ts (api(), ApiError), lib/format.ts (formatVnd, formatDateTimeVN, toggleCode...) (+28 more)
 
-### Community 17 - "API tư vấn viên"
-Cohesion: 0.12
-Nodes (17): create_booking(), book(), cancel(), checklist(), my_bookings(), raise_http(), alerts(), all_bookings() (+9 more)
-
-### Community 18 - "Cấu hình, LLM và eval"
+### Community 12 - "Cấu hình, LLM và eval"
 Cohesion: 0.09
-Nodes (15): run_migrations_offline(), run_migrations_online(), _url(), get_chat_model(), get_settings(), seed_rag(), fresh_model_cache(), test_chat_model_has_timeout_and_few_retries() (+7 more)
+Nodes (15): run_migrations_offline(), run_migrations_online(), _url(), get_chat_model(), get_embeddings(), get_settings(), _check_pending_time(), main() (+7 more)
 
-### Community 19 - "Test đồ thị agent"
+### Community 13 - "Thẻ khối trong chat"
+Cohesion: 0.14
+Nodes (27): BlockView(), Note(), QuickConfirmCard(), UrgentAlert(), BookingCard(), BookingSummary(), PrepChecklist(), SlotPicker() (+19 more)
+
+### Community 14 - "Test đồ thị agent"
 Cohesion: 0.15
 Nodes (28): turn_input(), ai_tool(), FakeToolModel, run(), test_booking_interrupt_and_resume(), test_emergency_carries_to_next_turn(), test_emergency_from_tool_resets_clearance(), test_emergency_from_tool_skips_other_calls() (+20 more)
 
-### Community 20 - "Test output guard"
+### Community 15 - "Tools tra cứu gói"
 Cohesion: 0.12
-Nodes (31): check(), find_amounts(), find_package_codes(), _seed_guard_args(), test_allowed_medical_wording(), test_code_check_needs_brackets_or_known_hospital(), test_compound_amounts(), test_find_amounts() (+23 more)
+Nodes (12): _brief(), check_symptoms(), compare_packages(), create_booking(), _error(), get_available_slots(), get_package_details(), get_prep_checklist() (+4 more)
 
-### Community 21 - "Đồ thị LangGraph"
-Cohesion: 0.10
-Nodes (18): output_guard(), safety_check(), tools(), _customer_texts(), finish_blocks(), flag_of(), guard_kwargs(), _ordered_calls() (+10 more)
+### Community 16 - "Test output guard"
+Cohesion: 0.12
+Nodes (30): check(), find_amounts(), find_package_codes(), _seed_guard_args(), test_allowed_medical_wording(), test_code_check_needs_brackets_or_known_hospital(), test_compound_amounts(), test_find_amounts() (+22 more)
 
-### Community 22 - "Output guard"
-Cohesion: 0.10
-Nodes (19): _after_last_connector(), _amount_patterns(), _contains(), _decimal(), _forbidden_sentences(), _grammar(), alt(), form() (+11 more)
+### Community 17 - "Lỗi lệnh nhanh và test"
+Cohesion: 0.12
+Nodes (14): Base, _pk(), ServiceItem, TimeSlot, today_vn(), main(), seed_slots(), main() (+6 more)
 
-### Community 23 - "Seed người dùng và test auth"
-Cohesion: 0.10
-Nodes (12): current_user(), hash_password(), optional_user(), require_role(), verify_password(), User, main(), seed_users() (+4 more)
+### Community 18 - "Khung chat nổi"
+Cohesion: 0.12
+Nodes (24): confirm(), metadata, Page(), BookingsView(), cancel(), resolve(), cancel(), MediIntro() (+16 more)
 
-### Community 24 - "API chat và nút agent (2)"
-Cohesion: 0.14
-Nodes (13): me(), confirm(), create(), get(), _guest(), quick(), _raise(), send() (+5 more)
-
-### Community 25 - "Lệnh đặt khám nhanh"
-Cohesion: 0.18
-Nodes (18): QuickBook, QuickPickSlot, QuickSearch, QuickSlots, BookingError, checkpoint_messages(), _criteria(), describe() (+10 more)
-
-### Community 26 - "Schema API"
+### Community 19 - "AssistantProvider"
 Cohesion: 0.11
-Nodes (13): hospital_detail(), list_hospitals(), BookingIn, ConfirmIn, HospitalDetailOut, HospitalOut, ItemOut, LoginIn (+5 more)
+Nodes (30): Choice(), Group(), QuickStart(), AgeGroup, ChecklistItem, CompareData, ConsultantBooking, Gender (+22 more)
 
-### Community 27 - "API đăng nhập và khách"
+### Community 20 - "Giao diện mới và chuyển động"
+Cohesion: 0.09
+Nodes (25): Route group frontend/app/(app) với Tailwind + shadcn, Đồ thị graphify-out, chạy /graphify --update sau mỗi kế hoạch, Trang chủ dựng theo taste-skill, kit nguyên văn public/assets + home.css, Khung chat Medi trang chủ trong Shadow DOM (npm run medi-css), MediFlow-AI — ghi chú cho Claude, Bảng trạng thái kế hoạch 1-9, Production: Vercel → Render → Neon, scripts.smoke kiểm tra production --with-chat (+17 more)
+
+### Community 21 - "AssistantProvider (2)"
+Cohesion: 0.10
+Nodes (26): Assistant, AssistantContext, AssistantProvider(), errorOf(), Stale, { apiMock, auth }, PENDING, Probe() (+18 more)
+
+### Community 22 - "Fixture test backend"
+Cohesion: 0.12
+Nodes (20): hash_password(), catalog(), check_test_url(), client(), _client_for(), consultant_client(), ctx(), customer() (+12 more)
+
+### Community 23 - "API đăng nhập và khách"
 Cohesion: 0.12
 Nodes (9): ensure_guest(), parse_guest(), read_guest(), sign_guest(), _signature(), test_unknown_conversation_404(), test_cannot_reuse_signature_for_other_id(), test_rejects_bad_cookie() (+1 more)
 
-### Community 28 - "Khởi tạo app FastAPI"
-Cohesion: 0.08
-Nodes (8): compare_packages(), package_slots(), search_packages(), health(), _message(), validation_error(), SlotOut, within_a_year()
+### Community 24 - "Output guard"
+Cohesion: 0.12
+Nodes (16): _after_last_connector(), _amount_patterns(), _contains(), _decimal(), _forbidden_sentences(), _grammar(), alt(), form() (+8 more)
 
-### Community 29 - "Vòng đời checkpoint"
+### Community 25 - "Cờ đỏ và mức nặng"
+Cohesion: 0.13
+Nodes (24): detect(), evaluate_codes(), Hit, red_flags.yaml (luật cờ đỏ), test_redact_never_hides_red_flags(), _strip_marks(), test_bad_yaml_is_rejected(), test_corpus_detected() (+16 more)
+
+### Community 26 - "Test MediIntro và SlotPicker"
+Cohesion: 0.10
+Nodes (19): HERO_ASK_ID, a, auth, flush(), renderWithMockedAssistant(), submit(), type(), heroAskForm() (+11 more)
+
+### Community 27 - "Lệnh đặt khám nhanh"
+Cohesion: 0.20
+Nodes (16): QuickPickSlot, QuickSearch, QuickSlots, checkpoint_messages(), _criteria(), describe(), QuickStep, _refused() (+8 more)
+
+### Community 28 - "Spike Gemini"
+Cohesion: 0.09
+Nodes (9): Settings, get_db(), get_available_slots(), Intake, main(), search_packages(), test_rejected_secret_is_not_printed_in_error(), test_rejects_placeholder_or_short_secrets() (+1 more)
+
+### Community 29 - "Ngữ pháp phủ định"
+Cohesion: 0.12
+Nodes (17): _not_vietnamese(), _clause_before(), Grammar, _grammar(), single_words(), _list_goes_on(), _load(), _negated() (+9 more)
+
+### Community 30 - "API chat và nút agent (2)"
+Cohesion: 0.18
+Nodes (9): confirm(), create(), get(), _guest(), quick(), _raise(), send(), ChatError (+1 more)
+
+### Community 31 - "Vòng đời checkpoint"
 Cohesion: 0.11
-Nodes (13): close_checkpointer(), get_checkpointer(), make_checkpointer(), psycopg_url(), lifespan(), _Pool, _Saver, test_app_shutdown_closes_checkpointer() (+5 more)
+Nodes (11): get_checkpointer(), make_checkpointer(), psycopg_url(), _Pool, _Saver, test_app_shutdown_closes_checkpointer(), test_checkpointer_survives_connections_closed_by_server(), test_close_checkpointer_closes_pool_when_created() (+3 more)
 
-### Community 30 - "Cờ đỏ và mức nặng"
-Cohesion: 0.14
-Nodes (22): detect(), evaluate_codes(), Hit, red_flags.yaml (luật cờ đỏ), _strip_marks(), test_bad_yaml_is_rejected(), test_corpus_detected(), test_corpus_no_false_alarm() (+14 more)
+### Community 32 - "Khởi tạo app FastAPI"
+Cohesion: 0.13
+Nodes (9): hospital_detail(), list_hospitals(), compare_packages(), package_detail(), search_packages(), HospitalDetailOut, HospitalOut, PackageDetailOut (+1 more)
 
-### Community 31 - "Fixture test backend"
-Cohesion: 0.15
-Nodes (16): catalog(), client(), _client_for(), consultant_client(), ctx(), customer(), customer_client(), db() (+8 more)
+### Community 33 - "Schema API"
+Cohesion: 0.13
+Nodes (12): me(), BookingIn, CompareOut, ConfirmIn, ItemOut, LoginIn, MessageIn, PageContext (+4 more)
 
-### Community 32 - "Che PII"
+### Community 34 - "Che PII"
 Cohesion: 0.14
 Nodes (11): _flags(), _name_end(), redact(), _redact_names(), has_vi_marks(), test_decomposed_accents_are_redacted(), test_keeps_non_pii(), test_long_text_is_fast() (+3 more)
 
-### Community 33 - "Luật cờ đỏ YAML"
+### Community 35 - "Form và bộ lọc giao diện (2)"
+Cohesion: 0.15
+Nodes (14): metadata, Page(), LoginView(), metadata, Page(), RegisterView(), useFinishAuth(), AuthShell() (+6 more)
+
+### Community 36 - "Seed người dùng và test auth"
+Cohesion: 0.13
+Nodes (11): login(), logout(), register(), clear_auth_cookie(), create_access_token(), current_user(), optional_user(), require_role() (+3 more)
+
+### Community 37 - "Header, nút và Sheet"
+Cohesion: 0.16
+Nodes (15): AppLayout(), viewport, BrandLink(), BrandMark(), ActiveNavLinks(), initial(), NavItem, NavLinks() (+7 more)
+
+### Community 38 - "Luật cờ đỏ YAML"
 Cohesion: 0.09
 Nodes (22): accented_negations, exact, except, phrases, exact, except, not_after, phrases (+14 more)
 
-### Community 34 - "Ngữ pháp phủ định"
-Cohesion: 0.15
-Nodes (14): _clause_before(), Grammar, _grammar(), single_words(), _list_goes_on(), _load(), _negated(), Pattern (+6 more)
+### Community 39 - "Khung chat nổi (2)"
+Cohesion: 0.21
+Nodes (16): AskMediBar(), useAssistant(), AssistantWidget(), ChatPanel(), TitleLike, BookingConfirm(), InlineLogin(), useMediaQuery() (+8 more)
 
-### Community 35 - "Cấu hình shadcn"
+### Community 40 - "API tư vấn viên"
+Cohesion: 0.18
+Nodes (11): raise_http(), alerts(), all_bookings(), cancel(), conversation(), resolve_alert(), Alert, AlertOut (+3 more)
+
+### Community 41 - "Lỗi lệnh nhanh và test (2)"
+Cohesion: 0.15
+Nodes (13): Pacer, RawReplies, booking_call(), run(), test_amount_checks(), test_data_line_in_answer_is_a_problem(), test_mentions_any_on_final_answer(), test_no_age_question() (+5 more)
+
+### Community 42 - "Cấu hình shadcn"
 Cohesion: 0.09
 Nodes (21): aliases, components, hooks, lib, ui, utils, iconLibrary, menuAccent (+13 more)
 
-### Community 36 - "Phụ thuộc dev frontend"
+### Community 43 - "Phụ thuộc dev frontend"
 Cohesion: 0.13
 Nodes (21): devDependencies, jsdom@^26.1.0, tailwindcss@4.3.3, @tailwindcss/cli@4.3.3, @tailwindcss/turbopack@4.3.3, @types/node@^22.20.5, @types/react@^19, @types/react-dom@^19 (+13 more)
 
-### Community 37 - "Trang đăng nhập và hủy lịch"
+### Community 44 - "Test AssistantWidget"
 Cohesion: 0.14
-Nodes (18): confirm(), cancel(), resolve(), cancel(), beVietnam, inter, metadata, RootLayout() (+10 more)
+Nodes (15): { apiMock, auth }, barInput(), button(), flush(), introDelayWith(), mount(), openChat(), PENDING (+7 more)
 
-### Community 38 - "Migration Alembic"
+### Community 45 - "Migration Alembic"
 Cohesion: 0.14
 Nodes (7): upgrade(), upgrade(), downgrade(), upgrade(), test_agent_tables_and_vector_extension(), test_conversation_needs_an_owner(), test_migration_creates_business_tables()
 
-### Community 39 - "Test AssistantWidget"
+### Community 46 - "Test đặt lịch (2)"
 Cohesion: 0.15
-Nodes (14): { apiMock, auth }, barInput(), button(), flush(), introDelayWith(), mount(), openChat(), PENDING (+6 more)
+Nodes (15): book(), first_slot(), test_book_and_price_snapshot(), test_booking_rejections(), test_cancel_rules(), test_cannot_cancel_past_booking(), test_checklist(), test_consultant_filter_by_date_and_status() (+7 more)
 
-### Community 40 - "Test MediIntro và SlotPicker"
-Cohesion: 0.14
-Nodes (11): HERO_ASK_ID, heroAskForm(), heroAskInput(), HomeMedi(), cssLink(), FakeIO, host(), observed (+3 more)
+### Community 47 - "Test AskMediBar"
+Cohesion: 0.15
+Nodes (12): a, flush(), media, renderBar(), setValue(), submit(), type(), ASK_HINT_MS (+4 more)
 
-### Community 41 - "Cấu hình TypeScript"
+### Community 48 - "Cấu hình TypeScript"
 Cohesion: 0.11
 Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+10 more)
 
-### Community 42 - "Đồ thị LangGraph (2)"
-Cohesion: 0.14
-Nodes (5): _page(), _profile(), system_prompt(), AgentContext, AgentState
+### Community 49 - "Dịch vụ danh mục gói (2)"
+Cohesion: 0.18
+Nodes (11): slug_vi(), _load(), seed_catalog(), seed_rag(), _upsert(), test_seed_catalog_is_idempotent(), test_seed_hospitals_marked_simulated(), test_seed_rag_skipped_without_key() (+3 more)
 
-### Community 43 - "Test prompt"
+### Community 50 - "Test prompt"
 Cohesion: 0.21
 Nodes (16): prompt(), test_always_answers_in_vietnamese(), test_corrects_wrong_price_from_customer(), test_medi_persona_requirements(), test_next_step_hint_only_after_tool_result(), test_no_red_flag_note_without_flag(), test_page_context(), test_page_context_looks_up_only_when_asked() (+8 more)
 
-### Community 44 - "Pacer eval và giờ xác nhận"
-Cohesion: 0.14
-Nodes (4): get_embeddings(), main(), Pacer, RawReplies
-
-### Community 45 - "Câu mẫu cờ đỏ"
+### Community 51 - "Câu mẫu cờ đỏ"
 Cohesion: 0.12
 Nodes (16): co_giat, dau_bung_du_doi, dau_keo_dai, dau_nguc, dot_quy, ho_keo_dai, kho_tho, khoi_u (+8 more)
 
-### Community 46 - "Docker Compose Postgres"
+### Community 52 - "Docker Compose Postgres"
 Cohesion: 0.12
 Nodes (16): environment, healthcheck, image, ports, volumes, POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER (+8 more)
 
-### Community 47 - "Test cấu hình backend"
-Cohesion: 0.18
-Nodes (7): Settings, get_db(), check_test_url(), _test_url(), test_refuses_test_db_equal_to_dev_db(), test_rejected_secret_is_not_printed_in_error(), test_rejects_placeholder_or_short_secrets()
+### Community 53 - "Test MediIntro và SlotPicker (3)"
+Cohesion: 0.19
+Nodes (12): MediAvatar(), click(), flush(), press(), render(), MessageList(), WelcomeMessage(), ChatMessage (+4 more)
 
-### Community 48 - "Tài liệu chuẩn bị (RAG)"
+### Community 54 - "Định dạng và so sánh gói"
+Cohesion: 0.18
+Nodes (11): CompareTable(), onlyDifferent(), CATEGORY_ICON, CategoryIcon(), TAG_ICON, byCategory(), CATEGORY_LABEL, CITY_OPTIONS (+3 more)
+
+### Community 55 - "Khởi tạo app FastAPI (2)"
+Cohesion: 0.14
+Nodes (5): close_checkpointer(), health(), lifespan(), _message(), validation_error()
+
+### Community 56 - "Seed người dùng và test auth (2)"
+Cohesion: 0.20
+Nodes (6): verify_password(), User, seed_users(), test_register_sets_httponly_cookie_and_customer_role(), test_seed_users_creates_consultant(), test_seed_users_never_promotes_existing_customer()
+
+### Community 57 - "Tài liệu chuẩn bị (RAG)"
 Cohesion: 0.13
 Nodes (15): Chuẩn bị cho ngày khám, Đến sớm 15 phút, nghỉ ngơi, tránh rượu bia hôm trước, Giấy tờ cần mang (CCCD, thẻ BHYT, kết quả cũ, danh sách thuốc), Nhịn ăn và lấy máu xét nghiệm, Khi nhịn ăn: được uống nước lọc, không cà phê/trà/sữa/rượu bia, Nhịn ăn 8-10 tiếng cho xét nghiệm đường huyết và mỡ máu, Đang dùng thuốc: hỏi bác sĩ điều trị, không tự ngừng, Chuẩn bị siêu âm (+7 more)
 
-### Community 49 - "Trang chủ"
+### Community 58 - "Trang chủ"
 Cohesion: 0.20
 Nodes (12): Arrow(), Check(), css(), Home(), HOSPITALS, KIT, metadata, PRICES (+4 more)
 
-### Community 50 - "Định dạng và so sánh gói"
-Cohesion: 0.18
-Nodes (12): CompareTable(), CATEGORY_ICON, CategoryIcon(), TAG_ICON, CompareData, byCategory(), CATEGORY_LABEL, CITY_OPTIONS (+4 more)
-
-### Community 51 - "Phụ thuộc frontend"
+### Community 59 - "Phụ thuộc frontend"
 Cohesion: 0.13
 Nodes (15): dependencies, @base-ui/react@^1.9.0, class-variance-authority@^0.7.1, cn@^0.5.2, date-fns@^4.4.0, lucide-react@^1.77.0, next@16.4.6, react@19.3.0 (+7 more)
 
-### Community 52 - "Spike Gemini"
-Cohesion: 0.18
-Nodes (5): get_available_slots(), Intake, main(), search_packages(), Spike thử Gemini (tool call tiếng Việt, JSON, embedding)
+### Community 60 - "Header, nút và Sheet (2)"
+Cohesion: 0.35
+Nodes (8): CompareBar(), PackageCard(), PackageIcon(), Button(), buttonVariants, Calendar(), CalendarDayButton(), cn
 
-### Community 53 - "Đồ thị LangGraph (3)"
-Cohesion: 0.19
-Nodes (6): build_graph(), agent(), prompt(), get_agent(), agent_with(), _make()
+### Community 61 - "Lỗi lệnh nhanh và test (3)"
+Cohesion: 0.17
+Nodes (4): test_consultant_date_filter_at_0630_vn(), test_date_from_window_end_is_vn_local(), test_far_dates_rejected(), test_non_duplicate_integrity_error_not_masked()
 
-### Community 54 - "Test AskMediBar"
+### Community 62 - "Danh sách tin nhắn"
 Cohesion: 0.21
-Nodes (7): a, flush(), media, renderBar(), setValue(), submit(), type()
+Nodes (9): button(), click(), flush(), PKG, queryButton(), render(), SEARCH, slots (+1 more)
 
-### Community 55 - "Test MediIntro và SlotPicker (2)"
-Cohesion: 0.21
-Nodes (9): slots, a, auth, flush(), renderWithMockedAssistant(), submit(), type(), react-dom@19.3.0 (+1 more)
-
-### Community 56 - "Giới hạn đăng nhập sai"
+### Community 63 - "Giới hạn đăng nhập sai"
 Cohesion: 0.31
 Nodes (3): LoginLimiter, test_limiter_blocks_after_max_failures_then_expires(), test_limiter_reset_clears_failures()
 
-### Community 57 - "Danh sách tin nhắn"
-Cohesion: 0.24
-Nodes (8): button(), click(), flush(), PKG, queryButton(), render(), SEARCH, slots
-
-### Community 58 - "Test MediIntro và SlotPicker (3)"
-Cohesion: 0.24
-Nodes (5): click(), flush(), press(), render(), vitest
-
-### Community 59 - "API đăng nhập và khách (2)"
+### Community 64 - "Trang đăng nhập và hủy lịch"
 Cohesion: 0.29
-Nodes (6): login(), logout(), register(), clear_auth_cookie(), create_access_token(), set_auth_cookie()
+Nodes (8): beVietnam, inter, metadata, RootLayout(), Auth, AuthContext, AuthProvider(), fetchMe()
 
-### Community 61 - "Script frontend"
+### Community 65 - "QuickProgress"
+Cohesion: 0.29
+Nodes (8): QuickProgress(), button(), click(), flush(), queryButton(), render(), USER, QUICK_STEPS
+
+### Community 67 - "Script frontend"
 Cohesion: 0.22
 Nodes (9): scripts, build, dev, lint, medi-css, prebuild, predev, start (+1 more)
 
-### Community 64 - "QuickProgress"
-Cohesion: 0.43
-Nodes (6): button(), click(), flush(), queryButton(), render(), USER
+### Community 70 - "Khởi tạo app FastAPI (3)"
+Cohesion: 0.33
+Nodes (3): package_slots(), SlotOut, within_a_year()
 
-### Community 65 - "ESLint"
+### Community 71 - "ESLint"
 Cohesion: 0.33
 Nodes (5): eslintConfig, eslint@^9, eslint-config-next@16.4.6, eslint, eslint-config-next
 
-### Community 66 - "Icon file"
+### Community 72 - "Icon file"
 Cohesion: 0.40
 Nodes (6): Default create-next-app starter assets, File icon (document page outline, grey), Globe icon (circle with meridians), Next.js wordmark logo (black), Vercel triangle logo (white), Browser window icon (grey)
 
-### Community 67 - "Kế hoạch 2: lõi an toàn"
+### Community 73 - "Kế hoạch 2: lõi an toàn"
 Cohesion: 0.50
 Nodes (3): Kế hoạch 1: Khởi tạo dự án + nền backend, Monorepo backend FastAPI + frontend Next.js, Kế hoạch 2: Lõi an toàn
 
-### Community 69 - "Chuẩn bị khám phụ khoa"
+### Community 75 - "Chuẩn bị khám phụ khoa"
 Cohesion: 0.67
 Nodes (3): Chuẩn bị khám phụ khoa, 48 giờ trước khám: không quan hệ, thụt rửa, đặt thuốc âm đạo, Tránh kỳ kinh, khám sau sạch kinh 3-5 ngày
 
 ## Knowledge Gaps
-- **59 isolated node(s):** `mediflow-backend`, `Đồ thị tri thức graphify-out`, `Tính năng (đặt khám không cần trợ lý, hai vai trò, trợ lý Medi, an toàn)`, `Giới hạn gói miễn phí (Render Free, Neon Free, Vercel Hobby)`, `Chạy trên máy khác` (+54 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 611 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **62 isolated node(s):** `mediflow-backend`, `Đề VMEC-15, chỉ làm phần Cơ bản`, `Route group frontend/app/(app) với Tailwind + shadcn`, `scripts.smoke kiểm tra production --with-chat`, `Tính năng (đặt khám không cần trợ lý, hai vai trò, trợ lý Medi, an toàn)` (+57 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 616 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `Trang so sánh và cảnh báo` to `QuickProgress`, `AssistantProvider`, `Phụ thuộc dev frontend`, `Trang đăng nhập và hủy lịch`, `Form và bộ lọc giao diện`, `Test AssistantWidget`, `Test MediIntro và SlotPicker`, `Header, nút và Sheet`, `Khung chat nổi`, `Thẻ khối trong chat`, `Trang chủ`, `Phụ thuộc frontend`, `Test AskMediBar`, `Test MediIntro và SlotPicker (2)`, `Danh sách tin nhắn`, `Test MediIntro và SlotPicker (3)`, `Component bảng`, `Component thẻ`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+- **Why does `get_settings()` connect `Cấu hình, LLM và eval` to `Khởi tạo app FastAPI`, `Schema API`, `Test API chat`, `Seed người dùng và test auth`, `API chat và nút agent`, `Lỗi lệnh nhanh và test`, `Dịch vụ danh mục gói (2)`, `Fixture test backend`, `API đăng nhập và khách`, `Spike Gemini`, `Vòng đời checkpoint`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Are the 28 inferred relationships involving `Booking` (e.g. with `checklist()` and `BookingOut`) actually correct?**
   _`Booking` has 28 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `mediflow-backend`, `Đồ thị tri thức graphify-out`, `Tính năng (đặt khám không cần trợ lý, hai vai trò, trợ lý Medi, an toàn)` to the rest of the system?**
-  _59 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Lỗi lệnh nhanh và test` be split into smaller, more focused modules?**
-  _Cohesion score 0.052614052614052616 - nodes in this community are weakly interconnected._
-- **Why does `get_settings()` connect `Cấu hình, LLM và eval` to `Test API chat`, `API đăng nhập và khách`, `Dịch vụ danh mục gói`, `Pacer eval và giờ xác nhận`, `API chat và nút agent`, `Test cấu hình backend`, `API tư vấn viên`, `Spike Gemini`, `Seed người dùng và test auth`, `Schema API`, `API đăng nhập và khách (2)`, `Vòng đời checkpoint`, `Fixture test backend`?**
+- **What connects `mediflow-backend`, `Đề VMEC-15, chỉ làm phần Cơ bản`, `Route group frontend/app/(app) với Tailwind + shadcn` to the rest of the system?**
+  _62 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Test API chat` be split into smaller, more focused modules?**
+  _Cohesion score 0.06227645697454239 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `Trang so sánh và cảnh báo` to `Form và bộ lọc giao diện`, `Thẻ khối trong chat`, `Khung chat nổi`, `AssistantProvider`, `AssistantProvider (2)`, `Test MediIntro và SlotPicker`, `Form và bộ lọc giao diện (2)`, `Header, nút và Sheet`, `Khung chat nổi (2)`, `Phụ thuộc dev frontend`, `Test AssistantWidget`, `Test AskMediBar`, `Test MediIntro và SlotPicker (3)`, `Trang chủ`, `Phụ thuộc frontend`, `Header, nút và Sheet (2)`, `Danh sách tin nhắn`, `Trang đăng nhập và hủy lịch`, `QuickProgress`, `Component bảng`, `Component thẻ`?**
   _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Should `Kiến trúc tổng thể` be split into smaller, more focused modules?**
   _Cohesion score 0.05289193302891933 - nodes in this community are weakly interconnected._
-- **Should `AssistantProvider` be split into smaller, more focused modules?**
-  _Cohesion score 0.05712050078247261 - nodes in this community are weakly interconnected._
+- **Why does `redact()` connect `Che PII` to `Đồ thị LangGraph`, `API chat và nút agent`, `Eval hội thoại Gemini`, `Cấu hình, LLM và eval`, `Test output guard`, `Cờ đỏ và mức nặng`?**
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._

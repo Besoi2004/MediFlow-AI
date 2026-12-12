@@ -15,6 +15,7 @@ Dự án tự học theo đề VMEC-15: nền tảng đặt lịch gói khám đ
 | 6 | `docs/superpowers/plans/2026-11-21-plan-6-deploy.md` | xong |
 | 7 | `docs/superpowers/plans/2026-12-07-plan-7-medi-dat-kham-nhanh.md` | xong |
 | 8 | `docs/superpowers/plans/2026-12-12-plan-8-giao-dien-moi.md` | xong |
+| 9 | `docs/superpowers/plans/2026-12-12-plan-9-dong-bo-giao-dien.md` | xong |
 
 Làm xong một kế hoạch thì sửa cột trạng thái ở bảng này trong cùng commit cuối.
 

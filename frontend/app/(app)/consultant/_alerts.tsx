@@ -90,7 +90,7 @@ export function AlertsPanel({ status, onStatus, openAlerts, onUnauthorized }: {
                   </span>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={emergency ? "destructive" : "warning"}>{emergency ? "Cấp cứu" : "Cần khám bác sĩ"}</Badge>
+                      <Badge variant={emergency ? "destructive" : "warning"} className={emergency ? "mf-pulse" : undefined}>{emergency ? "Cấp cứu" : "Cần khám bác sĩ"}</Badge>
                       <span className="text-sm text-muted-foreground tabular-nums">{formatDateTimeVN(a.created_at)}</span>
                     </div>
                     <p className="font-semibold text-ink">{RULE_LABEL[a.rule_id] ?? a.rule_id}</p>

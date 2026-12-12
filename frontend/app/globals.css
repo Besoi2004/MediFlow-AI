@@ -257,8 +257,35 @@
   animation: mf-pop 360ms var(--ease-out) backwards;
 }
 
+/* Tin nhắn trồi lên, ba chấm nảy, phần vừa mở trượt xuống, vòng sáng nhãn cấp cứu, vệt chọn Đăng nhập/Đăng ký
+   trượt từ phía trang cũ (vị trí bằng translate, hiệu ứng bằng transform: hai cái cộng nhau), khung Medi trượt từ phải.
+   Viết ngoài @layer để thắng data-open:animate-in của hộp thoại. */
+@keyframes mf-msg { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes mf-dot {
+  0%, 60%, 100% { opacity: 0.4; transform: none; }
+  30% { opacity: 1; transform: translateY(-4px); }
+}
+@keyframes mf-open { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes mf-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(192 54 44 / 0.45); }
+  70%, 100% { box-shadow: 0 0 0 10px rgb(192 54 44 / 0); }
+}
+@keyframes mf-from-right { from { transform: translateX(100%); } }
+@keyframes mf-from-left { from { transform: translateX(-100%); } }
+@keyframes medi-slide { from { opacity: 0; transform: translateX(40px); } }
+@keyframes medi-slide-out { to { opacity: 0; transform: translateX(40px); } }
+.mf-msg { animation: mf-msg var(--dur-base) var(--ease-out) backwards; }
+.mf-dot { animation: mf-dot 1.2s ease-in-out infinite; }
+.mf-open { animation: mf-open var(--dur-base) var(--ease-out) backwards; }
+.mf-pulse { animation: mf-pulse 2s ease-out infinite; }
+.mf-pill-login { animation: mf-from-right var(--dur-base) var(--ease-out) backwards; }
+.mf-pill-register { animation: mf-from-left var(--dur-base) var(--ease-out) backwards; }
+.medi-slide[data-open] { animation: medi-slide var(--dur-base) var(--ease-out) backwards; }
+.medi-slide[data-closed] { animation: medi-slide-out var(--dur-fast) ease-in forwards; }
+
 @media (prefers-reduced-motion: reduce) {
-  .mf-in, .mf-stagger > *, .mf-pop,
+  .mf-in, .mf-stagger > *, .mf-pop, .mf-msg, .mf-dot, .mf-open, .mf-pulse, .mf-pill-login, .mf-pill-register,
+  .medi-slide[data-open], .medi-slide[data-closed],
   .medi-blink, .medi-bob, .medi-breath, .medi-pop, .medi-ask, .medi-rise {
     animation: none;
   }

@@ -6,11 +6,20 @@ import type { CompareData } from "@/lib/api";
 import { byCategory, CATEGORY_LABEL } from "@/lib/constants";
 import { formatVnd } from "@/lib/format";
 
+// Hạng mục mà các gói không giống nhau: gói có, gói không
+export function onlyDifferent(rows: CompareData["rows"]) {
+  return rows.filter((r) => new Set(r.included).size > 1);
+}
+
 // Trên màn hình hẹp chỉ bảng cuộn ngang, cả trang không cuộn; cột "Hạng mục" dính bên trái khi cuộn.
-export function CompareTable({ data }: { data: CompareData }) {
+// diffOnly: chỉ hiện hạng mục khác nhau giữa các gói.
+export function CompareTable({ data, diffOnly = false }: { data: CompareData; diffOnly?: boolean }) {
   const cols = data.packages.length;
+  const rows = diffOnly ? onlyDifferent(data.rows) : data.rows;
+  if (rows.length === 0)
+    return <p className="mf-card rounded-3xl p-6 text-base text-muted-foreground">Các gói có cùng hạng mục, không có điểm khác nhau.</p>;
   return (
-    <div className="mf-card relative overflow-x-auto">
+    <div className="mf-card relative overflow-x-auto rounded-3xl">
       <table className="w-full min-w-[640px] border-collapse text-left text-base">
         <thead>
           <tr className="border-b align-top">
@@ -31,7 +40,7 @@ export function CompareTable({ data }: { data: CompareData }) {
           </tr>
         </thead>
         <tbody>
-          {byCategory(data.rows).map(([category, rows]) => [
+          {byCategory(rows).map(([category, rows]) => [
             <tr key={category} className="bg-surface">
               <th colSpan={cols + 1} scope="colgroup" className="px-4 py-2.5 text-sm font-semibold text-ink sm:px-5">
                 <span className="sticky left-4 inline-flex items-center gap-2 sm:left-5">
@@ -43,7 +52,7 @@ export function CompareTable({ data }: { data: CompareData }) {
               </th>
             </tr>,
             ...rows.map((r) => (
-              <tr key={r.item_code} className="border-b last:border-0">
+              <tr key={r.item_code} className="mf-msg border-b last:border-0">
                 <th scope="row" className="sticky left-0 z-10 min-w-40 bg-card p-4 font-normal shadow-[1px_0_0_var(--color-border)] sm:px-5">
                   {r.item_name}
                 </th>

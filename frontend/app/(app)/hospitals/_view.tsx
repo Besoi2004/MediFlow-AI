@@ -6,7 +6,6 @@ import { usePageContext } from "@/components/assistant/usePageContext";
 import { HospitalCard } from "@/components/catalog/HospitalCard";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/PageState";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Hospital } from "@/lib/api";
 import { CITY_OPTIONS } from "@/lib/constants";
 import { makePageContext } from "@/lib/assistant";
@@ -26,26 +25,18 @@ export function HospitalsView() {
         title="Bệnh viện"
         description="Các bệnh viện đa khoa mô phỏng trên MediFlow. Chọn một bệnh viện để xem địa chỉ và các gói khám."
         actions={
-          <div className="grid w-full gap-1.5 sm:w-64">
-            <label htmlFor="f-city" className="text-sm font-medium">
-              Tỉnh/thành
-            </label>
-            <Select
-              value={city ?? "all"}
-              items={CITY_ITEMS}
-              onValueChange={(v) => router.replace(v === "all" ? "/hospitals" : `/hospitals?city=${encodeURIComponent(String(v))}`, { scroll: false })}
-            >
-              <SelectTrigger id="f-city" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(CITY_ITEMS).map(([v, l]) => (
-                  <SelectItem key={v} value={v}>
-                    {l}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div role="group" aria-label="Lọc theo thành phố" className="flex flex-wrap gap-2">
+            {Object.entries(CITY_ITEMS).map(([v, l]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={(city ?? "all") === v}
+                onClick={() => router.replace(v === "all" ? "/hospitals" : `/hospitals?city=${encodeURIComponent(v)}`, { scroll: false })}
+                className="h-11 rounded-full border border-line-strong bg-card px-4 text-sm font-semibold text-ink transition-[background-color,color,border-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-surface focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-96 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white motion-reduce:active:scale-100"
+              >
+                {l}
+              </button>
+            ))}
           </div>
         }
       />

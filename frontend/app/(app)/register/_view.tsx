@@ -21,7 +21,7 @@ export function RegisterView() {
     </>
   );
   return (
-    <AuthShell title="Đăng ký" description="Tạo tài khoản khách hàng để đặt lịch gói khám." footer={footer}>
+    <AuthShell mode="register" query={query} title="Đăng ký" description="Tạo tài khoản khách hàng để đặt lịch gói khám." footer={footer}>
       <RegisterForm onSuccess={finish} />
     </AuthShell>
   );

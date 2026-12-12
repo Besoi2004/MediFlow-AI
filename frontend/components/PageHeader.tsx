@@ -31,8 +31,8 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0 space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance text-ink sm:text-3xl">{title}</h1>
-          {description && <p className="max-w-2xl text-base text-pretty text-muted-foreground">{description}</p>}
+          <h1 className="text-3xl leading-tight font-bold tracking-tight text-balance text-ink sm:text-4xl lg:text-[2.75rem]">{title}</h1>
+          {description && <p className="max-w-2xl text-base text-pretty text-muted-foreground sm:text-lg">{description}</p>}
         </div>
         {actions && <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">{actions}</div>}
       </div>
