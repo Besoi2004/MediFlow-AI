@@ -230,6 +230,8 @@ export const ASK_HINTS = [
   "So sánh gói tim mạch",
 ];
 export const ASK_HINT_MS = 3000;
+// Ô "Hỏi Medi" đứng yên chừng này (không cuộn, không gõ, không rê chuột) thì thu lại thành nút tròn
+export const ASK_COLLAPSE_IDLE_MS = 2500;
 export const QUICK_FIRST_QUESTION = "Tuyệt quá! Trước tiên, bạn đặt khám cho mình hay cho người thân nè?";
 export const QUICK_STEPS = ["1. Nhu cầu", "2. Gói và giờ", "3. Xác nhận"];
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";

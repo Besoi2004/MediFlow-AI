@@ -232,6 +232,13 @@
 .medi-rise {
   animation: medi-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
+/* Ô "Hỏi Medi" vừa mở rộng hay vừa thu lại: nội dung mới hiện dần sau khi viên bắt đầu co giãn */
+@keyframes medi-unfold {
+  from { opacity: 0; }
+}
+.medi-unfold {
+  animation: medi-unfold var(--dur-base) var(--ease-out) 80ms backwards;
+}
 /* Chuyển động chung của trang app: hiện dần, hiện lần lượt từng con (tối đa 8, con sau hiện cùng lúc), nảy.
    fill-mode backwards: chạy xong không giữ transform, để hiệu ứng rê chuột của thẻ vẫn chạy. */
 @keyframes mf-up {
@@ -286,7 +293,7 @@
 @media (prefers-reduced-motion: reduce) {
   .mf-in, .mf-stagger > *, .mf-pop, .mf-msg, .mf-dot, .mf-open, .mf-pulse, .mf-pill-login, .mf-pill-register,
   .medi-slide[data-open], .medi-slide[data-closed],
-  .medi-blink, .medi-bob, .medi-breath, .medi-pop, .medi-ask, .medi-rise {
+  .medi-blink, .medi-bob, .medi-breath, .medi-pop, .medi-ask, .medi-rise, .medi-unfold {
     animation: none;
   }
 }

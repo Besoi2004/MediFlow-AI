@@ -6,10 +6,10 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAssistant } from "@/components/assistant/AssistantProvider";
 import { MediAvatar } from "@/components/assistant/MediAvatar";
 import { useMediaQuery } from "@/components/assistant/useMediaQuery";
-import { ASK_HINT_MS, ASK_HINTS, MAX_MESSAGE_LENGTH, MOBILE_QUERY, REDUCED_MOTION_QUERY } from "@/lib/assistant";
+import { ASK_COLLAPSE_IDLE_MS, ASK_HINT_MS, ASK_HINTS, MAX_MESSAGE_LENGTH, MOBILE_QUERY, REDUCED_MOTION_QUERY } from "@/lib/assistant";
 import { cn } from "@/lib/utils";
 
-// Cuộn xuống quá chừng này thì ô thu thành nút tròn, để khỏi che nội dung đang đọc
+// Gần đầu trang (chưa quá chừng này) thì ô luôn mở rộng
 const COLLAPSE_AFTER_PX = 120;
 
 // Ô "Hỏi Medi" cố định giữa đáy mọi trang app (ẩn khi khung chat đang mở). Máy tính: gõ câu hỏi rồi Enter, hoặc bấm
@@ -30,6 +30,7 @@ export function AskMediBar({ onTypingChange, hidden = false, fallbackFocus }: {
   const [focused, setFocused] = useState(false);
   const [hint, setHint] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const mainRef = useRef<HTMLInputElement & HTMLButtonElement>(null);
   const busyTyping = focused || draft !== "";
 
@@ -44,19 +45,26 @@ export function AskMediBar({ onTypingChange, hidden = false, fallbackFocus }: {
     return () => clearInterval(t);
   }, [reduced, busyTyping]);
 
-  // Cuộn xuống (quá 120px) thì thu gọn, cuộn lên thì hiện đủ. Đang gõ thì giữ nguyên ô.
+  // Cuộn (lên hay xuống) thì mở rộng; đứng yên ASK_COLLAPSE_IDLE_MS ở dưới đầu trang thì thu thành nút tròn, để khỏi
+  // che nội dung đang đọc. Đang gõ hoặc đang rê chuột trên ô thì không thu.
   useEffect(() => {
-    if (busyTyping) return;
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      if (y > last && y > COLLAPSE_AFTER_PX) setCollapsed(true);
-      else if (y < last) setCollapsed(false);
-      last = y;
+    if (busyTyping || hovered) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const settle = () => {
+      clearTimeout(timer);
+      if (window.scrollY > COLLAPSE_AFTER_PX) timer = setTimeout(() => setCollapsed(true), ASK_COLLAPSE_IDLE_MS);
     };
+    const onScroll = () => {
+      setCollapsed(false);
+      settle();
+    };
+    settle();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [busyTyping]);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [busyTyping, hovered]);
 
   // Đóng khung chat thì trả con trỏ về ô (nút đã mở khung không còn trên trang lúc khung mở); ô đang ẩn thì về
   // fallbackFocus, để con trỏ không rơi xuống body. Effect event: đọc hidden mới nhất mà không chạy lại theo nó.
@@ -81,75 +89,78 @@ export function AskMediBar({ onTypingChange, hidden = false, fallbackFocus }: {
   };
 
   return (
-    <div
-      hidden={hidden}
-      className={cn(
-        "medi-rise fixed bottom-4 left-1/2 z-40 -translate-x-1/2",
-        !collapsed && "w-[min(560px,calc(100vw-32px))]",
-      )}
-    >
-      {collapsed ? (
-        <button
-          ref={mainRef}
-          type="button"
-          aria-label="Mở Medi"
-          onClick={() => setOpen(true)}
-          className="medi-ask block rounded-full p-[2px] shadow-lift focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <span className="grid size-13 place-items-center rounded-full bg-card">
+    <div hidden={hidden} className="medi-rise fixed bottom-4 left-1/2 z-40 -translate-x-1/2">
+      {/* Một viên duy nhất co giãn chiều rộng (canh giữa: mở ra từ giữa sang hai bên). Nội dung bên trong rộng cố định nên
+          được lộ dần chứ không bị bóp méo. overflow-clip chừa 4px để vòng sáng khi có con trỏ không bị cắt. */}
+      <div
+        onPointerEnter={() => setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
+        className={cn(
+          "medi-ask flex justify-center overflow-clip rounded-full p-[2px] shadow-lift [overflow-clip-margin:4px] transition-[width] duration-(--dur-slow) ease-(--ease-out) motion-reduce:transition-none",
+          collapsed ? "w-14" : "w-[min(560px,calc(100vw-32px))]",
+        )}
+      >
+        {collapsed ? (
+          <button
+            ref={mainRef}
+            type="button"
+            aria-label="Mở Medi"
+            onClick={() => setOpen(true)}
+            className="medi-unfold grid size-13 shrink-0 place-items-center rounded-full bg-card focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
             <MediAvatar size={36} animated={false} className="medi-breath" />
-          </span>
-        </button>
-      ) : (
-        <div className="medi-ask rounded-full p-[2px] shadow-lift">
-          {mobile ? (
-            <button
-              ref={mainRef}
-              type="button"
-              onClick={() => setOpen(true)}
-              className="flex w-full items-center gap-2.5 rounded-full bg-card p-1.5 pr-4 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
-              <MediAvatar size={32} animated={false} className="medi-breath" />
-              <span className="text-[15px] text-muted-foreground">Hỏi Medi…</span>
-            </button>
-          ) : (
-            <form
-              onSubmit={ask}
-              className="flex items-center gap-2 rounded-full bg-card p-1.5 focus-within:ring-3 focus-within:ring-ring/40"
-            >
-              <MediAvatar size={36} animated={false} className="medi-breath" />
-              <input
-                ref={mainRef}
-                type="text"
-                aria-label="Hỏi Medi"
-                value={draft}
-                maxLength={MAX_MESSAGE_LENGTH}
-                placeholder={ASK_HINTS[hint]}
-                onChange={(e) => setDraft(e.target.value)}
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
-                className="min-w-0 flex-1 bg-transparent px-1 text-[15px] text-ink outline-none placeholder:text-muted-foreground"
-              />
-              {draft.trim() && (
-                <button
-                  type="submit"
-                  aria-label="Gửi"
-                  className="grid size-9 shrink-0 place-items-center rounded-full text-action transition-colors hover:bg-brand-soft focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                >
-                  <SendHorizontal aria-hidden="true" className="size-5" />
-                </button>
-              )}
+          </button>
+        ) : (
+          <div className="medi-unfold w-[min(556px,calc(100vw-36px))] shrink-0">
+            {mobile ? (
               <button
+                ref={mainRef}
                 type="button"
-                onClick={startQuick}
-                className="shrink-0 rounded-full bg-action px-4 py-2 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-action-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                onClick={() => setOpen(true)}
+                className="flex w-full items-center gap-2.5 rounded-full bg-card p-1.5 pr-4 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                Đặt khám nhanh
+                <MediAvatar size={32} animated={false} className="medi-breath" />
+                <span className="text-[15px] text-muted-foreground">Hỏi Medi…</span>
               </button>
-            </form>
-          )}
-        </div>
-      )}
+            ) : (
+              <form
+                onSubmit={ask}
+                className="flex items-center gap-2 rounded-full bg-card p-1.5 focus-within:ring-3 focus-within:ring-ring/40"
+              >
+                <MediAvatar size={36} animated={false} className="medi-breath" />
+                <input
+                  ref={mainRef}
+                  type="text"
+                  aria-label="Hỏi Medi"
+                  value={draft}
+                  maxLength={MAX_MESSAGE_LENGTH}
+                  placeholder={ASK_HINTS[hint]}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
+                  className="min-w-0 flex-1 bg-transparent px-1 text-[15px] text-ink outline-none placeholder:text-muted-foreground"
+                />
+                {draft.trim() && (
+                  <button
+                    type="submit"
+                    aria-label="Gửi"
+                    className="grid size-9 shrink-0 place-items-center rounded-full text-action transition-colors hover:bg-brand-soft focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    <SendHorizontal aria-hidden="true" className="size-5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={startQuick}
+                  className="shrink-0 rounded-full bg-action px-4 py-2 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-action-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  Đặt khám nhanh
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ASK_HINT_MS, ASK_HINTS, MOBILE_QUERY, REDUCED_MOTION_QUERY } from "@/lib/assistant";
+import { ASK_COLLAPSE_IDLE_MS, ASK_HINT_MS, ASK_HINTS, MOBILE_QUERY, REDUCED_MOTION_QUERY } from "@/lib/assistant";
 
 // Ô "Hỏi Medi" với useAssistant giả: chỉ kiểm tra ô gọi đúng hàm của AssistantProvider
 const a = vi.hoisted(() => ({ open: false, setOpen: vi.fn(), send: vi.fn(async () => true), startQuick: vi.fn() }));
@@ -146,22 +146,50 @@ describe("AskMediBar", () => {
     expect(input("Hỏi Medi").placeholder).toBe(ASK_HINTS[1]);
   });
 
-  it("cuộn xuống thì thu thành nút tròn, cuộn lên thì hiện lại", async () => {
-    const a = await renderBar();
+  it("cuộn thì mở rộng, đứng yên vài giây thì thu thành nút tròn, cuộn tiếp thì mở rộng lại", async () => {
+    vi.useFakeTimers();
+    const a = await renderBar({ fakeTimers: true });
     scrollTo(400);
+    expect(input("Hỏi Medi")).not.toBeNull();
+    act(() => void vi.advanceTimersByTime(ASK_COLLAPSE_IDLE_MS - 100));
+    scrollTo(500); // còn cuộn thì đếm lại từ đầu
+    act(() => void vi.advanceTimersByTime(ASK_COLLAPSE_IDLE_MS - 100));
+    expect(host.querySelector('[aria-label="Mở Medi"]')).toBeNull();
+    act(() => void vi.advanceTimersByTime(100));
     expect(host.querySelector('[aria-label="Mở Medi"]')).not.toBeNull();
     expect(host.querySelector("input")).toBeNull();
     act(() => host.querySelector<HTMLElement>('[aria-label="Mở Medi"]')!.click());
     expect(a.setOpen).toHaveBeenCalledWith(true);
-    scrollTo(100);
+    scrollTo(450);
     expect(host.querySelector('[aria-label="Mở Medi"]')).toBeNull();
     expect(input("Hỏi Medi")).not.toBeNull();
   });
 
-  it("cuộn chưa quá 120px thì giữ nguyên ô", async () => {
-    await renderBar();
+  it("gần đầu trang (chưa quá 120px) thì không thu", async () => {
+    vi.useFakeTimers();
+    await renderBar({ fakeTimers: true });
     scrollTo(120);
+    act(() => void vi.advanceTimersByTime(3 * ASK_COLLAPSE_IDLE_MS));
     expect(host.querySelector('[aria-label="Mở Medi"]')).toBeNull();
+  });
+
+  it("đang gõ hoặc đang rê chuột trên ô thì không thu", async () => {
+    vi.useFakeTimers();
+    await renderBar({ fakeTimers: true });
+    scrollTo(400);
+    setValue(input("Hỏi Medi"), "gói tim");
+    act(() => void vi.advanceTimersByTime(3 * ASK_COLLAPSE_IDLE_MS));
+    expect(input("Hỏi Medi")).not.toBeNull();
+
+    setValue(input("Hỏi Medi"), "");
+    const pill = host.querySelector<HTMLElement>(".medi-ask")!;
+    act(() => void pill.dispatchEvent(new MouseEvent("pointerover", { bubbles: true })));
+    act(() => void vi.advanceTimersByTime(3 * ASK_COLLAPSE_IDLE_MS));
+    expect(input("Hỏi Medi")).not.toBeNull();
+
+    act(() => void pill.dispatchEvent(new MouseEvent("pointerout", { bubbles: true })));
+    act(() => void vi.advanceTimersByTime(ASK_COLLAPSE_IDLE_MS));
+    expect(host.querySelector('[aria-label="Mở Medi"]')).not.toBeNull();
   });
 
   it("điện thoại: không có nút Đặt khám nhanh, bấm ô thì mở chat", async () => {
