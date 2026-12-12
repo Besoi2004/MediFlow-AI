@@ -22,7 +22,7 @@ export function SlotPicker({
   const days = groupSlotsByDay(slots);
   if (days.length === 0) return <EmptyState message="Chưa có khung giờ còn chỗ trong 14 ngày tới." />;
   return (
-    <div className="divide-y">
+    <div className="mf-stagger divide-y">
       {days.map(({ day, slots: daySlots }) => (
         <fieldset key={day} className={cn("first:pt-0 last:pb-0", compact ? "py-3" : "py-5")} disabled={disabled}>
           <legend className="sr-only">{formatDayVN(day)}</legend>
@@ -42,8 +42,8 @@ export function SlotPicker({
                     aria-pressed={on}
                     onClick={() => onSelect(s)}
                     className={cn(
-                      "flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-2xl border border-line-strong bg-card px-4 py-2 text-left transition-[background-color,border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-brand hover:shadow-card focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none active:translate-y-0 disabled:pointer-events-none disabled:opacity-50",
-                      on && "border-action bg-action text-white shadow-card hover:border-action",
+                      "flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-2xl border border-line-strong bg-card px-4 py-2 text-left transition-[background-color,border-color,box-shadow,translate,scale] duration-(--dur-fast) ease-(--ease-out) hover:-translate-y-px hover:border-brand hover:shadow-card focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none active:translate-y-0 disabled:pointer-events-none disabled:opacity-50",
+                      on && "mf-pop border-action bg-action text-white shadow-card hover:border-action",
                     )}
                   >
                     {/* "07:00 · Thứ Hai, ..." → chỉ lấy giờ */}

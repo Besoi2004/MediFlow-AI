@@ -14,7 +14,7 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <header className="space-y-3">
+    <header className="mf-in space-y-3">
       {crumbs && crumbs.length > 0 && (
         <nav aria-label="Đường dẫn">
           <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">

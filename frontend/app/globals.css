@@ -60,11 +60,18 @@
 
   /* khoảng chừa ở đáy trang cho ô "Hỏi Medi" cố định giữa đáy: nội dung cuối trang không nằm dưới ô */
   --ask-space: 96px;
+
+  /* chuyển động (Kế hoạch 8): một đường cong chính, ba thời lượng */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 160ms; /* nhấn nút, đổi màu */
+  --dur-base: 320ms; /* rê chuột lên thẻ, mở menu */
+  --dur-slow: 560ms; /* nội dung vào trang */
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
@@ -225,7 +232,33 @@
 .medi-rise {
   animation: medi-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
+/* Chuyển động chung của trang app: hiện dần, hiện lần lượt từng con (tối đa 8, con sau hiện cùng lúc), nảy.
+   fill-mode backwards: chạy xong không giữ transform, để hiệu ứng rê chuột của thẻ vẫn chạy. */
+@keyframes mf-up {
+  from { opacity: 0; transform: translateY(16px); }
+}
+@keyframes mf-pop {
+  0% { opacity: 0; transform: scale(0.94); }
+  70% { opacity: 1; transform: scale(1.02); }
+}
+.mf-in,
+.mf-stagger > * {
+  animation: mf-up var(--dur-slow) var(--ease-out) backwards;
+}
+.mf-stagger > * { animation-delay: 540ms; }
+.mf-stagger > :nth-child(1) { animation-delay: 120ms; }
+.mf-stagger > :nth-child(2) { animation-delay: 180ms; }
+.mf-stagger > :nth-child(3) { animation-delay: 240ms; }
+.mf-stagger > :nth-child(4) { animation-delay: 300ms; }
+.mf-stagger > :nth-child(5) { animation-delay: 360ms; }
+.mf-stagger > :nth-child(6) { animation-delay: 420ms; }
+.mf-stagger > :nth-child(7) { animation-delay: 480ms; }
+.mf-pop {
+  animation: mf-pop 360ms var(--ease-out) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .mf-in, .mf-stagger > *, .mf-pop,
   .medi-blink, .medi-bob, .medi-breath, .medi-pop, .medi-ask, .medi-rise {
     animation: none;
   }

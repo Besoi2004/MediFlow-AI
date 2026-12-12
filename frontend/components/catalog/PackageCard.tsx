@@ -25,7 +25,7 @@ export function PackageCard({
   return (
     <article
       className={cn(
-        "mf-card flex flex-col transition-[box-shadow,border-color] duration-200 hover:shadow-lift",
+        "mf-card flex flex-col transition-[translate,box-shadow,border-color] duration-(--dur-base) ease-(--ease-out) hover:-translate-y-1 hover:border-line-strong hover:shadow-lift motion-reduce:hover:translate-y-0",
         compact ? "gap-3 p-4" : "gap-4 p-5 sm:p-6",
         compareSelected && "border-brand/50 ring-3 ring-brand/15",
       )}

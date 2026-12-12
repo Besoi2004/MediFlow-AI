@@ -67,7 +67,7 @@ export function PackagesView() {
                 </p>
                 <p className="text-sm text-muted-foreground">Chọn tối đa 3 gói để so sánh</p>
               </div>
-              <div className="grid gap-4 md:grid-cols-2 lg:gap-5">
+              <div className="mf-stagger grid gap-4 md:grid-cols-2 lg:gap-5">
                 {packages.data.map((p) => (
                   <PackageCard
                     key={p.code}

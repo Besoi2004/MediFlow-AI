@@ -13,7 +13,7 @@ export function CompareBar({ codes, onClear }: { codes: string[]; onClear: () =>
   if (codes.length === 0) return null;
   const ready = codes.length >= 2;
   return (
-    <div className="sticky bottom-[calc(var(--ask-space)-1rem)] z-30 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-ink p-3 pl-4 text-white shadow-pop sm:pl-5">
+    <div className="mf-in sticky bottom-[calc(var(--ask-space)-1rem)] z-30 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-ink sm:rounded-full p-3 pl-4 text-white shadow-pop sm:pl-5">
       <div className="flex min-w-0 items-center gap-3">
         <span className="hidden size-9 shrink-0 place-items-center rounded-full bg-white/10 sm:inline-grid">
           <GitCompareArrows aria-hidden="true" className="size-4" />

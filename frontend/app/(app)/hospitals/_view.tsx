@@ -60,7 +60,7 @@ export function HospitalsView() {
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {data.length} bệnh viện
           </p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+          <div className="mf-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {data.map((h) => (
               <HospitalCard key={h.code} hospital={h} />
             ))}

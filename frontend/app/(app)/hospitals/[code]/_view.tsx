@@ -46,7 +46,7 @@ export function HospitalDetailView() {
         {h.packages.length === 0 ? (
           <EmptyState message="Bệnh viện chưa có gói khám nào." />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+          <div className="mf-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {h.packages.map((p) => (
               <PackageCard key={p.code} pkg={p} />
             ))}

@@ -102,7 +102,7 @@ export function BookingsView() {
                   {g.title}
                   <span className="rounded-full bg-muted px-2 py-0.5 text-sm font-medium text-muted-foreground">{g.list.length}</span>
                 </h2>
-                <div className="grid gap-4 xl:grid-cols-2 xl:gap-5">{g.list.map(card)}</div>
+                <div className="mf-stagger grid gap-4 xl:grid-cols-2 xl:gap-5">{g.list.map(card)}</div>
               </section>
             ))}
         </div>
